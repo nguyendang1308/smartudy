@@ -1,17 +1,29 @@
+import { Nav } from "@/components/Nav";
+import { Hero } from "@/components/Hero";
+import { HowItWorks } from "@/components/HowItWorks";
+import { Features } from "@/components/Features";
+import { Characters } from "@/components/Characters";
+import { GameStrip } from "@/components/GameStrip";
+import { Faq } from "@/components/Faq";
+import { CtaBand } from "@/components/CtaBand";
+import { Footer } from "@/components/Footer";
+import { ScrollReveal } from "@/components/ScrollReveal";
+
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
-      <h1 className="font-display text-4xl font-bold">Smartudy</h1>
-      <p className="text-lg text-gray-600">Học TOEIC bằng AI</p>
-      <p className="text-sm text-gray-400">
-        Scaffold đang chạy — giao diện sẽ được bổ sung sau.
-      </p>
-      <a
-        href="/api/health"
-        className="text-sm text-blue-600 underline"
-      >
-        /api/health
-      </a>
-    </main>
+    <>
+      <Nav />
+      <main id="top">
+        <Hero />
+        <HowItWorks />
+        <Features />
+        <Characters />
+        <GameStrip />
+        <Faq />
+        <CtaBand />
+      </main>
+      <Footer />
+      <ScrollReveal />
+    </>
   );
 }

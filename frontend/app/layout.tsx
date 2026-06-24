@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Be_Vietnam_Pro, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
-// --- Fonts (pre-wired, exposed as CSS variables for Tailwind / design tokens) ---
+// Fonts (next/font/google), exposed as CSS variables consumed by globals.css:
+//   --font-jakarta       -> headings        (Plus Jakarta Sans)
+//   --font-be-vietnam    -> body            (Be Vietnam Pro)
+//   --font-space-grotesk -> numeric / stats (Space Grotesk)
 const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "600", "700", "800"],
   variable: "--font-jakarta",
   display: "swap",
 });
@@ -17,14 +21,16 @@ const beVietnam = Be_Vietnam_Pro({
 });
 
 const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "700"],
   variable: "--font-space-grotesk",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Smartudy",
-  description: "Học TOEIC bằng AI",
+  title: "Smartudy — Luyện TOEIC cùng AI · Dark Gaming",
+  description:
+    "Smartudy biến việc luyện thi TOEIC thành cuộc chơi mỗi ngày — lộ trình do AI tạo, nhân vật AI luyện Nghe & Nói, XP và streak.",
 };
 
 export default function RootLayout({
@@ -37,7 +43,7 @@ export default function RootLayout({
       lang="vi"
       className={`${jakarta.variable} ${beVietnam.variable} ${spaceGrotesk.variable}`}
     >
-      <body className="font-sans">{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

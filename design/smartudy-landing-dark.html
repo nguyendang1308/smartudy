@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smartudy — Luyện TOEIC cùng AI · Dark Gaming</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary-300:#AB97F0;--primary-400:#8C6FEA;--primary-500:#6F4FE3;--primary-600:#5A3BD0;--primary-700:#4A2EB0;--primary-900:#2B1C66;
+  --accent-500:#FF6238;--accent-700:#C53914;
+  --xp-500:#7C5CFC;--streak-500:#FF7A1A;--streak-400:#FFB020;--gold:#FFD75E;--pink:#E0529C;--cyan:#34D6E0;
+  --bg-0:#120E26;--bg-1:#1A1340;--bg-2:#211853;
+  --surface:rgba(255,255,255,.045);--surface-2:rgba(255,255,255,.07);--border:rgba(255,255,255,.10);--border-2:rgba(255,255,255,.16);
+  --text:#EEEAFB;--text-muted:#ABA4CC;--text-faint:#726C92;
+  --brand:#8C6FEA;--accent:#FF6238;
+  --neon:linear-gradient(95deg,#FFD75E 0%,#FF6238 38%,#E0529C 70%,#8C6FEA 100%);
+  --grid:rgba(140,111,234,.10);
+  --focus-ring:rgba(140,111,234,.6);
+  --font-heading:'Plus Jakarta Sans','Be Vietnam Pro',system-ui,sans-serif;
+  --font-body:'Be Vietnam Pro',system-ui,sans-serif;--font-numeric:'Space Grotesk','Plus Jakarta Sans',monospace;
+  --fs-display:clamp(40px,6vw,72px);--fs-h1:clamp(30px,4vw,42px);--fs-h2:clamp(24px,3vw,32px);--fs-h3:21px;--fs-body-lg:18px;--fs-body:16px;--fs-cap:13px;
+  --sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-8:32px;--sp-10:40px;--sp-16:64px;--sp-20:80px;
+  --r-sm:12px;--r-md:16px;--r-lg:20px;--r-xl:24px;--r-pill:999px;--max:1160px;
+  --dur-fast:120ms;--ease-out:cubic-bezier(.22,1,.36,1);--ease-spring:cubic-bezier(.34,1.56,.64,1);--press:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg-0);color:var(--text-muted);font-family:var(--font-body);font-size:var(--fs-body);line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(1100px 600px at 78% -5%,rgba(111,79,227,.35),transparent 60%),
+    radial-gradient(900px 600px at 0% 100%,rgba(224,82,156,.12),transparent 55%),
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:auto,auto,42px 42px,42px 42px;
+  background-attachment:fixed;
+}
+h1,h2,h3{font-family:var(--font-heading);color:var(--text);line-height:1.1;letter-spacing:-.02em}
+a{color:inherit;text-decoration:none}
+.num{font-family:var(--font-numeric);font-weight:700}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--sp-6)}
+.neon-text{background:var(--neon);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-cap);font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--text);background:var(--surface-2);border:1px solid var(--border);padding:7px 14px;border-radius:var(--r-pill)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--font-heading);font-weight:700;font-size:var(--fs-body);
+  border:none;border-radius:var(--r-md);padding:15px 26px;cursor:pointer;transition:transform var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast),filter var(--dur-fast)}
+.btn:focus-visible{outline:3px solid var(--focus-ring);outline-offset:3px}
+.btn-neon{background:var(--neon);color:#1a1030;box-shadow:0 6px 22px rgba(255,98,56,.35),0 var(--press) 0 rgba(0,0,0,.25)}
+.btn-neon:hover{filter:brightness(1.08)}
+.btn-neon:active{transform:translateY(var(--press));box-shadow:0 6px 22px rgba(255,98,56,.2),0 0 0 rgba(0,0,0,.25)}
+.btn-primary{background:var(--primary-500);color:#fff;box-shadow:0 var(--press) 0 var(--primary-700)}
+.btn-primary:hover{background:var(--primary-400)}
+.btn-primary:active{transform:translateY(var(--press));box-shadow:0 0 0 var(--primary-700)}
+.btn-ghost{background:transparent;color:var(--text);border:1.5px solid var(--border-2)}
+.btn-ghost:hover{border-color:var(--brand);color:var(--brand)}
+.btn-lg{padding:18px 32px;font-size:var(--fs-body-lg)}
+
+/* logo */
+.brand{display:inline-flex;align-items:center;gap:11px;font-family:var(--font-heading);font-weight:800;font-size:22px;color:var(--text);letter-spacing:-.03em;line-height:1}
+.brand .wm{font-weight:800;white-space:nowrap}
+.logo-svg{width:38px;height:38px;display:block;filter:drop-shadow(0 4px 16px rgba(140,111,234,.6));transition:transform var(--dur-fast) var(--ease-spring),filter var(--dur-fast)}
+.brand:hover .logo-svg{transform:scale(1.07) rotate(-3deg);filter:drop-shadow(0 6px 22px rgba(140,111,234,.9))}
+.logo-svg .draw{stroke-dasharray:60;stroke-dashoffset:60;animation:logodraw 1.1s var(--ease-out) .25s forwards}
+.logo-svg .shine{animation:logoshine 5s ease-in-out 1.4s infinite}
+.logo-svg .twinkle{transform-box:fill-box;transform-origin:center;animation:logotwinkle 2.6s ease-in-out infinite}
+.logo-svg .moon{filter:drop-shadow(0 0 2px rgba(255,255,255,.4))}
+.logo-svg .pixspark{transform-box:fill-box;transform-origin:center;animation:logotwinkle 2.6s ease-in-out infinite}
+.logo-svg .pixspark.b{animation-delay:1.1s}
+@keyframes logodraw{to{stroke-dashoffset:0}}
+@keyframes logoshine{0%{transform:translateX(-16px);opacity:0}8%{opacity:.55}34%{transform:translateX(40px);opacity:0}100%{transform:translateX(40px);opacity:0}}
+@keyframes logotwinkle{0%,100%{opacity:.55;transform:scale(.8)}50%{opacity:1;transform:scale(1.18)}}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);background:rgba(18,14,38,.7);border-bottom:1px solid var(--border)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:72px}
+.nav-links{display:flex;gap:28px;align-items:center}
+.nav-links a{font-size:15px;color:var(--text-muted);font-weight:500;transition:color var(--dur-fast)}
+.nav-links a:hover{color:var(--text)}
+.nav-cta{display:flex;align-items:center;gap:12px}
+
+/* hero */
+.hero{padding:var(--sp-20) 0 var(--sp-16);position:relative;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.04fr .96fr;gap:var(--sp-16);align-items:center;position:relative;z-index:2}
+.hero h1{font-size:var(--fs-display);font-weight:800;margin:18px 0;line-height:1.04;color:#fff}
+.hero p.lead{font-size:var(--fs-body-lg);color:var(--text-muted);max-width:36ch;margin:var(--sp-5) 0 var(--sp-8)}
+.tag-neon{display:inline-block;background:var(--neon);color:#1a1030;font-family:var(--font-heading);font-weight:800;font-size:clamp(18px,2.4vw,26px);
+  letter-spacing:.02em;padding:8px 20px;border-radius:8px;box-shadow:0 8px 26px rgba(224,82,156,.3);transform:skewX(-5deg)}
+.tag-neon span{display:inline-block;transform:skewX(5deg)}
+.hero-actions{display:flex;gap:14px;flex-wrap:wrap}
+.trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:var(--sp-6);color:var(--text-faint);font-size:var(--fs-cap);font-weight:600}
+
+/* deco shapes */
+.deco{position:absolute;inset:0;z-index:1;pointer-events:none}
+.deco .s{position:absolute;animation:float 7s ease-in-out infinite}
+.deco .s2{animation-duration:9s;animation-delay:.6s}.deco .s3{animation-duration:8s;animation-delay:1.2s}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-16px) rotate(8deg)}}
+.dots{position:absolute;display:grid;grid-template-rows:repeat(6,1fr);gap:7px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--neon)}
+
+/* hero screen (Luna frame) */
+.screen{position:relative;border:1px solid var(--border-2);border-radius:var(--r-xl);padding:var(--sp-5);
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.screen::before{content:"";position:absolute;inset:0;border-radius:var(--r-xl);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;opacity:.7}
+.bar{height:12px;border-radius:var(--r-pill);background:rgba(255,255,255,.08);overflow:hidden;position:relative;z-index:2}
+.bar i{display:block;height:100%;border-radius:var(--r-pill);background:var(--neon)}
+.bar.t{width:55%;margin-left:auto;margin-bottom:14px}.bar.t i{width:72%}
+.bar.b{width:48%;margin-top:14px}.bar.b i{width:40%}
+.stage{position:relative;z-index:2;display:grid;place-items:center;min-height:340px}
+.pix{display:inline-block;line-height:0}.pix svg{display:block;width:100%;height:auto}
+.luna-hero{width:min(220px,60%);margin:0 auto;animation:bob 5.5s ease-in-out infinite;filter:drop-shadow(0 16px 26px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(140,111,234,.35))}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.speech{position:absolute;top:6px;left:0;z-index:3;background:rgba(34,24,72,.92);border:1px solid var(--border-2);border-radius:16px 16px 16px 4px;
+  padding:12px 15px;font-size:14px;color:var(--text);max-width:215px;backdrop-filter:blur(4px)}
+.speech b{color:var(--brand)}
+.hchip{position:absolute;z-index:3;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;padding:9px 14px;border-radius:var(--r-pill);
+  background:rgba(34,24,72,.92);border:1px solid var(--border-2);backdrop-filter:blur(4px)}
+.hchip.streak{top:90px;right:10px;color:var(--streak-400);animation:bob 4.5s ease-in-out infinite}
+.hchip.xp{bottom:96px;left:0;color:var(--xp-500);animation:bob 5s ease-in-out .4s infinite}
+.hchip.lv{bottom:48px;right:30px;color:var(--brand);animation:bob 6s ease-in-out .8s infinite}
+
+/* sections */
+section{padding:var(--sp-20) 0;position:relative}
+.sec-head{text-align:center;max-width:640px;margin:0 auto var(--sp-16)}
+.sec-head h2{font-size:var(--fs-h2);font-weight:800;margin:14px 0 10px}
+.sec-head p{color:var(--text-muted);font-size:var(--fs-body-lg)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-6)}
+.step{padding:var(--sp-8) var(--sp-6)}
+.step .n{width:48px;height:48px;border-radius:50%;background:var(--neon);color:#1a1030;display:grid;place-items:center;font-family:var(--font-numeric);font-weight:700;font-size:20px;margin-bottom:var(--sp-5)}
+.step h3{font-size:var(--fs-h3);font-weight:700;margin-bottom:8px}.step p{color:var(--text-muted);font-size:15px}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-6)}
+.feat{padding:var(--sp-8);transition:transform var(--dur-fast) var(--ease-out),border-color var(--dur-fast)}
+.feat:hover{transform:translateY(-5px);border-color:var(--border-2)}
+.feat .ic{width:56px;height:56px;border-radius:var(--r-md);display:grid;place-items:center;margin-bottom:var(--sp-5);background:var(--surface-2);color:var(--brand)}
+.feat.r .ic{color:#5FB0F0}.feat.l .ic{color:var(--pink)}.feat.g .ic{color:var(--gold)}
+.feat h3{font-size:var(--fs-h3);font-weight:700;margin-bottom:10px}.feat p{color:var(--text-muted);font-size:15px}
+.chars{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:var(--sp-5)}
+.char{padding:var(--sp-6);display:flex;flex-direction:column;gap:10px}
+.char.hero-char{grid-row:span 2;align-items:center;text-align:center;background:linear-gradient(170deg,rgba(140,111,234,.16),var(--surface))}
+.cav{width:62px}.char.hero-char .cav{width:128px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5))}
+.char .nm{font-family:var(--font-heading);font-weight:700;font-size:18px;color:var(--text)}
+.char .role{font-size:13px;color:var(--text-faint);font-weight:600}.char p{font-size:14px;color:var(--text-muted)}
+.voicechip{margin-top:auto;display:inline-flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-pill);padding:8px 14px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer}
+.voicechip:hover{border-color:var(--brand);color:var(--brand)}
+.game{border-radius:var(--r-xl);padding:var(--sp-16);display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-16);align-items:center;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,rgba(111,79,227,.25),rgba(224,82,156,.18));border:1px solid var(--border-2)}
+.game h2{font-size:var(--fs-h2);font-weight:800;margin-bottom:14px;color:#fff}.game p{color:var(--text-muted);font-size:var(--fs-body-lg)}
+.gstat{background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:var(--r-md);padding:16px 18px;display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.gstat .big{font-family:var(--font-numeric);font-weight:700;font-size:30px;line-height:1;color:#fff}.gstat .lab{font-size:14px;color:var(--text-muted)}.gstat .em{font-size:26px}
+.faq{max-width:760px;margin:0 auto;display:grid;gap:12px}
+.qa{overflow:hidden}
+.qa summary{list-style:none;cursor:pointer;padding:20px var(--sp-6);font-family:var(--font-heading);font-weight:700;color:var(--text);display:flex;justify-content:space-between;align-items:center;gap:16px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary .pm{flex:none;width:26px;height:26px;border-radius:8px;background:var(--surface-2);display:grid;place-items:center;transition:transform var(--dur-fast)}
+.qa[open] summary .pm{transform:rotate(45deg);background:var(--brand);color:#fff}
+.qa .ans{padding:0 var(--sp-6) 20px;color:var(--text-muted);font-size:15px}
+.cta-band{text-align:center;padding:var(--sp-16);position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(140,111,234,.2),rgba(255,98,56,.12))}
+.cta-band h2{font-size:var(--fs-h1);font-weight:800;margin-bottom:14px;color:#fff}.cta-band p{color:var(--text-muted);font-size:var(--fs-body-lg);margin-bottom:var(--sp-8)}
+footer{border-top:1px solid var(--border);padding:var(--sp-16) 0 var(--sp-10);margin-top:var(--sp-20)}
+.foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px}
+.foot .links{display:flex;gap:22px;font-size:14px;color:var(--text-muted)}.foot .copy{font-size:13px;color:var(--text-faint)}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s var(--ease-out),transform .6s var(--ease-out)}
+.reveal.in{opacity:1;transform:none}
+.spk{transform-box:fill-box;transform-origin:center;animation:tw 3s ease-in-out infinite}.spk.b{animation-delay:.7s}.spk.c{animation-delay:1.4s}
+@keyframes tw{0%,100%{opacity:.5;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
+@media(max-width:880px){
+  .nav-links{display:none}
+  .hero-grid{grid-template-columns:1fr;gap:var(--sp-10)}
+  .steps,.feats{grid-template-columns:1fr}.chars{grid-template-columns:1fr}.char.hero-char{grid-row:auto}
+  .game{grid-template-columns:1fr;padding:var(--sp-10)}.hero p.lead{max-width:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}.logo-svg .draw{stroke-dashoffset:0}
+  .btn:active{transform:none}
+}
+</style>
+</head>
+<body>
+
+<!-- character sprite -->
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="Smartudy">
+      <svg class="logo-svg" viewBox="0 0 40 40" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#AB97F0"/><stop offset=".55" stop-color="#6F4FE3"/><stop offset="1" stop-color="#5A3BD0"/></linearGradient><linearGradient id="lgspark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#FFAE16"/></linearGradient><clipPath id="tile"><rect x="2" y="2" width="36" height="36" rx="12"/></clipPath></defs>
+        <rect x="2" y="2" width="36" height="36" rx="12" fill="url(#lg)"/>
+        <g clip-path="url(#tile)"><rect class="shine" x="-2" y="2" width="9" height="36" fill="#fff" opacity="0"/></g>
+        <g shape-rendering="crispEdges"><rect x="12.60" y="7.05" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="16.30" y="7.05" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="20.00" y="7.05" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="23.70" y="7.05" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="8.90" y="10.75" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="12.60" y="10.75" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="8.90" y="14.45" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="12.60" y="14.45" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="12.60" y="18.15" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="16.30" y="18.15" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="20.00" y="18.15" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="23.70" y="18.15" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="23.70" y="21.85" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="27.40" y="21.85" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="23.70" y="25.55" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="27.40" y="25.55" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="12.60" y="29.25" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="16.30" y="29.25" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="20.00" y="29.25" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="23.70" y="29.25" width="4.0" height="4.0" rx=".5" fill="#fff"/></g>
+        <rect class="pixspark" x="29.4" y="7.6" width="3.6" height="3.6" rx=".6" fill="#FFD75E"/>
+      </svg><span class="wm">Smartudy</span>
+    </a>
+    <nav class="nav-links" aria-label="Chính"><a href="#how">Cách hoạt động</a><a href="#features">Tính năng</a><a href="#characters">Nhân vật</a><a href="#faq">Hỏi đáp</a></nav>
+    <div class="nav-cta"><a href="#" class="btn btn-ghost" style="padding:11px 18px">Đăng nhập</a><a href="#" class="btn btn-neon" style="padding:11px 22px">Bắt đầu</a></div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="deco" aria-hidden="true">
+      <svg class="s s1" style="top:8%;left:46%" width="70" height="70"><circle cx="35" cy="35" r="30" fill="none" stroke="url(#lg)" stroke-width="5"/></svg>
+      <svg class="s s2" style="top:64%;left:40%" width="44" height="44"><path d="M8 8 L36 36 M36 8 L8 36" stroke="#E0529C" stroke-width="6" stroke-linecap="round"/></svg>
+      <svg class="s s3" style="top:30%;left:53%" width="38" height="38"><path d="M8 6 L32 19 L8 32 Z" fill="none" stroke="#34D6E0" stroke-width="4" stroke-linejoin="round"/></svg>
+      <span class="dots s2" style="top:24%;left:50%"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <svg class="s s1" style="bottom:8%;right:2%" width="20" height="20"><rect x="3" y="3" width="14" height="14" rx="3" fill="none" stroke="#FFB020" stroke-width="4"/></svg>
+    </div>
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">🎮 Luyện thi TOEIC cùng AI</span>
+        <h1>Biến việc luyện thi thành <span class="neon-text">cuộc chơi</span> mỗi ngày.</h1>
+        <div class="tag-neon"><span>HỌC NHƯ CHƠI GAME</span></div>
+        <p class="lead">Smartudy tạo lộ trình TOEIC bằng AI — bài học không trùng, có nhân vật AI luyện Nghe &amp; Nói cùng bạn, gom XP và giữ streak để tiến mỗi ngày.</p>
+        <div class="hero-actions"><a href="#" class="btn btn-neon btn-lg">Bắt đầu miễn phí</a><a href="#how" class="btn btn-ghost btn-lg">Xem cách hoạt động</a></div>
+        <div class="trust"><span>✓ Miễn phí để bắt đầu</span><span>✓ Không cần thẻ</span><span>✓ ~5 phút mỗi ngày</span></div>
+      </div>
+      <div class="screen reveal">
+        <div class="bar t"><i></i></div>
+        <div class="stage">
+          <div class="pix luna-hero" data-sprite="luna" role="img" aria-label="Luna — nhân vật AI pixel"></div>
+          <div class="speech">Chào bạn! Mình là <b>Luna</b> 🌙<br>Vào trận tiếp nha!</div>
+          <span class="hchip streak">🔥 <span class="num">5</span></span>
+          <span class="hchip xp">⚡ +12 XP</span>
+          <span class="hchip lv">Lv <span class="num">4</span></span>
+        </div>
+        <div class="bar b"><i></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head reveal"><span class="eyebrow">Bắt đầu trong 3 bước</span><h2>Đi từ đâu cũng được, AI lo phần còn lại</h2><p>Không cần biết mình đang ở đâu — Smartudy xếp đúng điểm xuất phát cho bạn.</p></div>
+      <div class="steps">
+        <div class="step card reveal"><div class="n">1</div><h3>Đánh giá trình độ</h3><p>Làm một bài đánh giá nhanh để AI định vị bạn trên thang điểm TOEIC.</p></div>
+        <div class="step card reveal"><div class="n">2</div><h3>Chọn bạn đồng hành</h3><p>Chọn một nhân vật AI có giọng nói và cá tính hợp với bạn.</p></div>
+        <div class="step card reveal"><div class="n">3</div><h3>Học mỗi ngày, tiến mỗi ngày</h3><p>Theo lộ trình, nhận XP, giữ streak và lên cấp đều đặn.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head reveal"><span class="eyebrow">Vì sao chọn Smartudy</span><h2>Học thông minh hơn, không học vẹt</h2><p>Ba thứ làm Smartudy khác hẳn cách ôn thi truyền thống.</p></div>
+      <div class="feats">
+        <div class="feat r card reveal"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h6"/></svg></div><h3>Bài học do AI tạo</h3><p>Nội dung luôn mới và bám sát đề TOEIC, nên bạn không gặp lại câu cũ hay học thuộc đáp án.</p></div>
+        <div class="feat l card reveal"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7v10M16 7v10M4 10v4M20 10v4"/></svg></div><h3>Luyện Nghe &amp; Nói thật</h3><p>Nhân vật AI đọc bài bằng giọng tự nhiên và nghe bạn nói, để kỹ năng âm thanh không bị bỏ quên.</p></div>
+        <div class="feat g card reveal"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14l-1 7a6 6 0 0 1-12 0z"/><path d="M9 20h6M12 17v3"/></svg></div><h3>Học như chơi game</h3><p>Bản đồ hành trình, XP, streak và huy hiệu cho bạn lý do quay lại học mỗi ngày.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="characters">
+    <div class="wrap">
+      <div class="sec-head reveal"><span class="eyebrow">Nhân vật AI</span><h2>Chọn người bạn học hợp gu bạn</h2><p>Mỗi nhân vật có một giọng nói và cách dạy riêng. Bắt đầu cùng Luna, rồi khám phá thêm.</p></div>
+      <div class="chars">
+        <div class="char hero-char card reveal"><div class="pix cav" data-sprite="luna"></div><div><div class="nm">Luna</div><div class="role">Dịu dàng · cho người mới</div></div><p>Kiên nhẫn, đi từng bước nhỏ và luôn khích lệ. Luna giúp bạn lấy lại tự tin từ con số 0, giải thích bằng tiếng Việt khi cần.</p><span class="voicechip">🔊 Nghe thử giọng Luna</span></div>
+        <div class="char card reveal"><div class="pix cav" data-sprite="kai"></div><div><div class="nm">Kai</div><div class="role">Năng động · hội thoại</div></div><p>Vui tính, học qua tình huống đời thường.</p></div>
+        <div class="char card reveal"><div class="pix cav" data-sprite="anna"></div><div><div class="nm">Ms. Anna</div><div class="role">Nghiêm túc · kỹ thuật làm bài</div></div><p>Chuẩn chỉnh ngữ pháp và mẹo phòng thi.</p></div>
+        <div class="char card reveal"><div class="pix cav" data-sprite="park"></div><div><div class="nm">Prof. Park</div><div class="role">Hài hước · ghi nhớ lâu</div></div><p>Dạy từ vựng bằng câu chuyện khó quên.</p></div>
+        <div class="char card reveal"><div class="pix cav" data-sprite="grace"></div><div><div class="nm">Grace</div><div class="role">Ấm áp · luyện nghe</div></div><p>Nói chậm, rõ — hợp khi bạn mới luyện Nghe.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="game reveal">
+        <div><h2>Mỗi buổi học đều có phần thưởng</h2><p>Giữ streak, gom XP, mở huy hiệu và leo lên các bậc hạng. Học đều mỗi ngày trở thành thói quen bạn muốn duy trì.</p></div>
+        <div>
+          <div class="gstat"><span class="em">🔥</span><div><div class="big">5 ngày</div><div class="lab">Streak hiện tại — giữ lửa nhé!</div></div></div>
+          <div class="gstat"><span class="em">⚡</span><div><div class="big">1.240</div><div class="lab">Điểm XP tích lũy tuần này</div></div></div>
+          <div class="gstat"><span class="em">🏅</span><div><div class="big">8 / 24</div><div class="lab">Huy hiệu đã mở khóa</div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head reveal"><span class="eyebrow">Hỏi đáp</span><h2>Những điều bạn có thể đang thắc mắc</h2></div>
+      <div class="faq">
+        <details class="qa card reveal" open><summary>Smartudy có miễn phí không?<span class="pm">+</span></summary><div class="ans">Bạn bắt đầu hoàn toàn miễn phí với lộ trình và bài học hằng ngày. Các gói nâng cao sẽ có sau.</div></details>
+        <details class="qa card reveal"><summary>Mất gốc thì học được không?<span class="pm">+</span></summary><div class="ans">Được. Sau bài đánh giá đầu vào, AI xếp bạn vào đúng điểm xuất phát và cho nội dung vừa sức, tăng dần theo tiến bộ.</div></details>
+        <details class="qa card reveal"><summary>Hiện có những kỹ năng và chứng chỉ nào?<span class="pm">+</span></summary><div class="ans">Giai đoạn đầu tập trung TOEIC với hai kỹ năng Nghe và Đọc. Nói, Viết và các chứng chỉ khác đang được phát triển.</div></details>
+        <details class="qa card reveal"><summary>Học trên điện thoại được không?<span class="pm">+</span></summary><div class="ans">Được. Smartudy chạy trên trình duyệt, nên bạn học được trên cả máy tính lẫn điện thoại.</div></details>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap"><div class="cta-band card reveal"><h2>Sẵn sàng vào trận?</h2><p>Tạo tài khoản miễn phí và để Luna dẫn bạn đi những bước đầu tiên.</p><a href="#" class="btn btn-neon btn-lg">Bắt đầu miễn phí ngay</a></div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="#top" aria-label="Smartudy">
+      <svg class="logo-svg" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="12" fill="url(#lg)"/><g shape-rendering="crispEdges"><rect x="12.60" y="7.05" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="16.30" y="7.05" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="20.00" y="7.05" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="23.70" y="7.05" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="8.90" y="10.75" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="12.60" y="10.75" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="8.90" y="14.45" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="12.60" y="14.45" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="12.60" y="18.15" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="16.30" y="18.15" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="20.00" y="18.15" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="23.70" y="18.15" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="23.70" y="21.85" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="27.40" y="21.85" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="23.70" y="25.55" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="27.40" y="25.55" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="12.60" y="29.25" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="16.30" y="29.25" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="20.00" y="29.25" width="4.0" height="4.0" rx=".5" fill="#fff"/><rect x="23.70" y="29.25" width="4.0" height="4.0" rx=".5" fill="#fff"/></g><rect x="29.4" y="7.6" width="3.6" height="3.6" rx=".6" fill="#FFD75E"/></svg><span class="wm">Smartudy</span>
+    </a>
+    <div class="links"><a href="#features">Tính năng</a><a href="#characters">Nhân vật</a><a href="#faq">Hỏi đáp</a><a href="#">Điều khoản</a></div>
+    <div class="copy">© <span id="yr"></span> Smartudy. Học thông minh hơn mỗi ngày.</div>
+  </div>
+</footer>
+<script>
+  document.getElementById('yr').textContent=new Date().getFullYear();
+
+  // ---- pixel sprites ----
+  var SK='#F6CDA8',SS='#E6AE83',EY='#241C33',WH='#fff';
+  var PIX={
+   luna:{pal:{H:'#3A2480',h:'#8C6FEA',M:'#FFD75E',S:SK,s:SS,E:EY,P:'#C0683E',B:'#FF9F80',T:'#6F4FE3',t:'#5A3BD0'},map:[
+    "....HHHHHHHH....","..MHhhhhhhhhHH..",".MMhhhhhhhhhhHH.","..hSSSSSSSSSSh..","..hSSSSSSSSSSh..",
+    "..hSSEESSEESSh..","..hSSSSSSSSSSh..","..hSBSSPPSSBSh..","..hSSSSPPSSSSh..","...sSSSSSSSSs...",
+    ".....sSSSSs.....","...TTTTTTTTTT...","..TTTtTTTTtTTT..",".TTTTTTTTTTTTTT.",".TTTTTTTTTTTTTT.","..TTTTTTTTTTTT.."]},
+   kai:{pal:{H:'#1E5C9E',h:'#3AA0E0',S:'#E7B68C',s:'#CE9870',E:EY,W:WH,T:'#FF6238',t:'#C53914'},map:[
+    "...HHHHHHHHHH...","..HhhhhhhhhhhH..","..HhhhhhhhhhhH..","..hSSSSSSSSSSh..","..SSSSSSSSSSSS..",
+    "..SSEESSSSEESS..","..SSSSSSSSSSSS..","..SSSWWWWWWSSS..","..SSSSWWWWSSSS..","...SSSSSSSSSS...",
+    ".....sSSSSs.....","...TTTTTTTTTT...","..TTTtTTTTtTTT..",".TTTTTTTTTTTTTT.",".TTTTTTTTTTTTTT.","..TTTTTTTTTTTT.."]},
+   anna:{pal:{H:'#4A2E1E',h:'#6E4329',S:'#F2C6A0',s:'#DDA478',E:EY,P:'#B5663C',T:'#6F4FE3',t:'#5A3BD0'},map:[
+    "......HH........","....HHHHHHHH....","..HhhhhhhhhhhH..","..HhhhhhhhhhhH..","..hSSSSSSSSSSh..",
+    "..hSSEESSEESSh..","..hSSSSSSSSSSh..","..hSSSPPPPSSSh..","...sSSSSSSSSs...",".....sSSSSs.....",
+    "...TTTTTTTTTT...","..TTTtTTTTtTTT..",".TTTTTTTTTTTTTT.",".TTTTTTTTTTTTTT.","..TTTTTTTTTTTT..","...TTTTTTTTTT..."]},
+   park:{pal:{h:'#C9C3D6',S:'#E6B58E',s:'#CE9870',E:EY,P:'#B7B2C0',Q:'#9A8E7A',T:'#494339',t:'#312D27'},map:[
+    "....hhSSSShh....","..hhhSSSSSShhh..","..hSSSSSSSSSSh..","..SSSSSSSSSSSS..","..SSSSSSSSSSSS..",
+    "..SSEESSSSEESS..","..SSSSSSSSSSSS..","..SSPPPPPPPPSS..","..SSSSQQQQSSSS..","...SSSSSSSSSS...",
+    ".....sSSSSs.....","...TTTTTTTTTT...","..TTTtTTTTtTTT..",".TTTTTTTTTTTTTT.",".TTTTTTTTTTTTTT.","..TTTTTTTTTTTT.."]},
+   grace:{pal:{H:'#C9C3D6',h:'#E6E2EC',S:'#F0C5A2',s:'#D9A77E',E:EY,P:'#B5663C',B:'#FF9F80',T:'#B05BD6',t:'#8E3FB0'},map:[
+    "...HHHHHHHHHH...","..HhhhhhhhhhhH..",".HhhhhhhhhhhhhH.","..hSSSSSSSSSSh..","..hSSSSSSSSSSh..",
+    "..hSSEESSEESSh..","..hSSSSSSSSSSh..","..hSBSSSSSSBSh..","..hSSSPPPPSSSh..","...sSSSSSSSSs...",
+    ".....sSSSSs.....","...TTTTTTTTTT...","..TTTtTTTTtTTT..",".TTTTTTTTTTTTTT.",".TTTTTTTTTTTTTT.","..TTTTTTTTTTTT.."]}
+  };
+  document.querySelectorAll('.pix').forEach(function(el){
+    var d=PIX[el.dataset.sprite]; if(!d)return;
+    var m=d.map,w=m[0].length,h=m.length,r='';
+    for(var y=0;y<h;y++){for(var x=0;x<w;x++){var c=m[y].charAt(x);var col=d.pal[c];if(c!=='.'&&col){r+='<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03" fill="'+col+'"/>';}}}
+    el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges" preserveAspectRatio="xMidYMid meet">'+r+'</svg>';
+  });
+
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.14});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
+</script>
+</body>
+</html>
