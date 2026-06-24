@@ -1,0 +1,31 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime config, loaded from the environment / .env."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_env: str = "development"
+    ai_port: int = 9000
+
+    # --- LLM gateway (local-first, fallback Gemini) ---
+    llm_provider: str = "local"  # "local" | "gemini"
+    llm_local_base_url: str = "http://localhost:8000/v1"
+    llm_local_model: str = "Qwen2.5-7B-Instruct-AWQ"
+    llm_fallback_provider: str = "gemini"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    gemini_model: str = "gemini-2.0-flash"
+    llm_api_key: str = ""
+    llm_timeout_ms: int = 20000
+
+    # --- Audio backends (run on the LLM server) ---
+    stt_base_url: str = "http://localhost:9001"
+    tts_base_url: str = "http://localhost:9002"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

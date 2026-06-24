@@ -1,0 +1,2 @@
+-- 000001_init (down)
+-- Reverses 000001_init.up.sql — nothing to drop yet.

@@ -1,0 +1,6 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens (CSS variables, theme colors, typography scale, …)
+   will be added here later. Intentionally left minimal for the scaffold. */

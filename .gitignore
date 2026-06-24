@@ -1,0 +1,50 @@
+# ---- Env / secrets ----
+.env
+.env.*
+!.env.example
+*.local
+
+# ---- Node / Next.js (frontend) ----
+node_modules/
+.next/
+out/
+build/
+dist/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ---- Go (backend) ----
+bin/
+/backend/server
+/backend/server.exe
+*.exe
+*.test
+*.out
+vendor/
+
+# ---- Python (ai-service) ----
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# ---- Docker / infra volumes ----
+infra/data/
+
+# ---- Editors / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
