@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	chimw "github.com/go-chi/chi/v5/middleware"
 
+	"smartudy/backend/internal/aiservice"
 	"smartudy/backend/internal/auth"
 	"smartudy/backend/internal/config"
 	"smartudy/backend/internal/handler"
@@ -60,7 +61,17 @@ func main() {
 	}, time.Now)
 	authHandler := handler.NewAuthHandler(authSvc)
 
-	log.Printf("mailer: %s", cfg.Mailer)
+	// Onboarding wiring
+	profileStore := store.NewProfileStore(pg)
+	refStore := store.NewReferenceStore(pg)
+	journeyStore := store.NewJourneyStore(pg)
+	placementStore := store.NewPlacementStore(pg)
+	aiClient := aiservice.New(cfg.AIServiceURL, cfg.AIServiceTimeout)
+	placementSvc := service.NewPlacementService(aiClient, placementStore, refStore)
+	onboardingSvc := service.NewOnboardingService(profileStore, refStore, journeyStore, placementSvc)
+	onboardingHandler := handler.NewOnboardingHandler(onboardingSvc)
+
+	log.Printf("mailer: %s | ai-service: %s", cfg.Mailer, cfg.AIServiceURL)
 
 	// --- Router ---
 	r := chi.NewRouter()
@@ -82,6 +93,20 @@ func main() {
 			Post("/resend-otp", authHandler.ResendOTP)
 		ar.With(middleware.RateLimitByIP(limiter, "login", 20, 10*time.Minute)).
 			Post("/login", authHandler.Login)
+	})
+
+	// --- Onboarding routes (all require a valid JWT) ---
+	r.Route("/onboarding", func(or chi.Router) {
+		or.Use(middleware.RequireAuth(jwtSvc))
+		or.Get("/status", onboardingHandler.Status)
+		or.Get("/options", onboardingHandler.Options)
+		or.Post("/target", onboardingHandler.SetTarget)
+		or.Post("/self-assessment", onboardingHandler.SubmitSelfAssessment)
+		or.Post("/placement-test", onboardingHandler.GeneratePlacement)
+		or.Post("/placement-test/submit", onboardingHandler.SubmitPlacement)
+		or.Post("/skip-test", onboardingHandler.SkipTest)
+		or.Post("/companion", onboardingHandler.SetCompanion)
+		or.Post("/complete", onboardingHandler.Complete)
 	})
 
 	addr := ":" + cfg.APIPort

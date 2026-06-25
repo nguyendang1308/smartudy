@@ -21,6 +21,10 @@ type Config struct {
 	MinioAccessKey string
 	MinioSecretKey string
 
+	// AI service (lesson / placement generation)
+	AIServiceURL     string
+	AIServiceTimeout time.Duration
+
 	// Auth / JWT
 	JWTSecret string
 	JWTTTL    time.Duration
@@ -58,6 +62,11 @@ func Load() Config {
 		MinioAccessKey: getEnv("MINIO_ACCESS_KEY", "minioadmin"),
 		MinioSecretKey: getEnv("MINIO_SECRET_KEY", "minioadmin"),
 
+		// Unset -> default; set to "" -> explicitly disabled (placement falls
+		// back to a built-in sample question bank).
+		AIServiceURL:     lookupEnv("AI_SERVICE_URL", "http://localhost:9000"),
+		AIServiceTimeout: getDuration("AI_SERVICE_TIMEOUT", 30*time.Second),
+
 		JWTSecret: getEnv("JWT_SECRET", "dev-insecure-change-me"),
 		JWTTTL:    getDuration("JWT_TTL", 24*time.Hour),
 
@@ -77,6 +86,16 @@ func Load() Config {
 
 func getEnv(key, fallback string) string {
 	if v, ok := os.LookupEnv(key); ok && v != "" {
+		return v
+	}
+	return fallback
+}
+
+// lookupEnv honors an explicitly-set empty value (returns "") and only uses the
+// fallback when the variable is entirely unset. Useful for optional URLs that
+// can be disabled by setting them blank.
+func lookupEnv(key, fallback string) string {
+	if v, ok := os.LookupEnv(key); ok {
 		return v
 	}
 	return fallback

@@ -15,4 +15,17 @@ var (
 	ErrTooManyAttempts = errors.New("too many attempts")
 	ErrResendCooldown  = errors.New("resend cooldown")
 	ErrResendLimit     = errors.New("resend limit reached")
+
+	// Onboarding
+	ErrCertNotFound         = errors.New("certificate not found")
+	ErrSkillNotFound        = errors.New("skill not found or inactive")
+	ErrCompanionNotFound    = errors.New("companion not found")
+	ErrInvalidCertMode      = errors.New("invalid cert mode")
+	ErrNoTarget             = errors.New("target certificate not set")
+	ErrNoAssessment         = errors.New("self-assessment not completed")
+	ErrTestNotAllowed       = errors.New("placement test not applicable")
+	ErrSkipNotAllowed       = errors.New("skip-test not allowed at this level")
+	ErrPlacementNotFound    = errors.New("placement test not found")
+	ErrIncompleteOnboarding = errors.New("onboarding steps incomplete")
+	ErrAIUnavailable        = errors.New("ai service unavailable")
 )
