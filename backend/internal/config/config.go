@@ -3,6 +3,8 @@ package config
 import (
 	"log"
 	"os"
+	"strconv"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -18,6 +20,24 @@ type Config struct {
 	MinioEndpoint  string
 	MinioAccessKey string
 	MinioSecretKey string
+
+	// Auth / JWT
+	JWTSecret string
+	JWTTTL    time.Duration
+
+	// OTP
+	OTPTTL            time.Duration
+	OTPResendCooldown time.Duration
+	OTPMaxAttempts    int
+	OTPMaxResendPerHr int
+
+	// Mailer
+	Mailer   string // "console" | "smtp"
+	SMTPHost string
+	SMTPPort string
+	SMTPUser string
+	SMTPPass string
+	SMTPFrom string
 }
 
 // Load reads config from .env (if present) and the process environment.
@@ -37,12 +57,47 @@ func Load() Config {
 		MinioEndpoint:  getEnv("MINIO_ENDPOINT", "localhost:9000"),
 		MinioAccessKey: getEnv("MINIO_ACCESS_KEY", "minioadmin"),
 		MinioSecretKey: getEnv("MINIO_SECRET_KEY", "minioadmin"),
+
+		JWTSecret: getEnv("JWT_SECRET", "dev-insecure-change-me"),
+		JWTTTL:    getDuration("JWT_TTL", 24*time.Hour),
+
+		OTPTTL:            getDuration("OTP_TTL", 10*time.Minute),
+		OTPResendCooldown: getDuration("OTP_RESEND_COOLDOWN", 60*time.Second),
+		OTPMaxAttempts:    getInt("OTP_MAX_ATTEMPTS", 5),
+		OTPMaxResendPerHr: getInt("OTP_MAX_RESEND_PER_HOUR", 5),
+
+		Mailer:   getEnv("MAILER", "console"),
+		SMTPHost: getEnv("SMTP_HOST", ""),
+		SMTPPort: getEnv("SMTP_PORT", "587"),
+		SMTPUser: getEnv("SMTP_USER", ""),
+		SMTPPass: getEnv("SMTP_PASS", ""),
+		SMTPFrom: getEnv("SMTP_FROM", "Smartudy <no-reply@smartudy.app>"),
 	}
 }
 
 func getEnv(key, fallback string) string {
 	if v, ok := os.LookupEnv(key); ok && v != "" {
 		return v
+	}
+	return fallback
+}
+
+func getDuration(key string, fallback time.Duration) time.Duration {
+	if v, ok := os.LookupEnv(key); ok && v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			return d
+		}
+		log.Printf("config: invalid duration for %s=%q, using default %s", key, v, fallback)
+	}
+	return fallback
+}
+
+func getInt(key string, fallback int) int {
+	if v, ok := os.LookupEnv(key); ok && v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+		log.Printf("config: invalid int for %s=%q, using default %d", key, v, fallback)
 	}
 	return fallback
 }
