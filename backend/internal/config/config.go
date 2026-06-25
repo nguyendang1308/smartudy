@@ -24,6 +24,10 @@ type Config struct {
 	// AI service (lesson / placement generation)
 	AIServiceURL     string
 	AIServiceTimeout time.Duration
+	// Max simultaneous /generate calls when building a placement test. Keep at
+	// 1 unless the model server has context headroom per parallel slot
+	// (e.g. llama-server -c 16384 -np 4); otherwise concurrent calls 502.
+	AIGenerateConcurrency int
 
 	// Auth / JWT
 	JWTSecret string
@@ -64,8 +68,9 @@ func Load() Config {
 
 		// Unset -> default; set to "" -> explicitly disabled (placement falls
 		// back to a built-in sample question bank).
-		AIServiceURL:     lookupEnv("AI_SERVICE_URL", "http://localhost:9000"),
-		AIServiceTimeout: getDuration("AI_SERVICE_TIMEOUT", 30*time.Second),
+		AIServiceURL:          lookupEnv("AI_SERVICE_URL", "http://localhost:9000"),
+		AIServiceTimeout:      getDuration("AI_SERVICE_TIMEOUT", 60*time.Second),
+		AIGenerateConcurrency: getInt("AI_GENERATE_CONCURRENCY", 1),
 
 		JWTSecret: getEnv("JWT_SECRET", "dev-insecure-change-me"),
 		JWTTTL:    getDuration("JWT_TTL", 24*time.Hour),

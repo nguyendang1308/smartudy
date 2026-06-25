@@ -67,7 +67,7 @@ func main() {
 	journeyStore := store.NewJourneyStore(pg)
 	placementStore := store.NewPlacementStore(pg)
 	aiClient := aiservice.New(cfg.AIServiceURL, cfg.AIServiceTimeout)
-	placementSvc := service.NewPlacementService(aiClient, placementStore, refStore)
+	placementSvc := service.NewPlacementService(aiClient, placementStore, refStore, cfg.AIGenerateConcurrency)
 	onboardingSvc := service.NewOnboardingService(profileStore, refStore, journeyStore, placementSvc)
 	onboardingHandler := handler.NewOnboardingHandler(onboardingSvc)
 

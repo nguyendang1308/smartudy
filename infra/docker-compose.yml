@@ -130,6 +130,9 @@ services:
       DATABASE_URL: postgres://smartudy:smartudy@postgres:5432/smartudy?sslmode=disable
       REDIS_URL: redis://redis:6379
       AI_SERVICE_URL: http://ai-service:9000
+      # Parallel /generate calls for placement. Keep 1 unless llama-server has
+      # context headroom per slot (e.g. -c 16384 -np 4); else concurrent calls 502.
+      AI_GENERATE_CONCURRENCY: ${AI_GENERATE_CONCURRENCY:-1}
     ports:
       - "8080:8080"
     depends_on:
