@@ -1,8 +1,10 @@
 "use client";
 
 import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PixelSprite } from "@/components/PixelSprite";
-import { buildJourney } from "@/lib/journey";
+import { buildJourney, type NodeOverride } from "@/lib/journey";
+import { ApiError, getHome, getJourney, type HomePayload, type JourneyMap } from "@/lib/api";
 
 // ----- nav icons (ported from navIcon()) -----
 type NavId = "learn" | "progress" | "character" | "profile";
@@ -64,7 +66,7 @@ function Luna() {
 }
 
 // ===== Sidebar =====
-function Sidebar({ tab, setTab }: { tab: NavId; setTab: (t: NavId) => void }) {
+function Sidebar({ tab, setTab, companionName }: { tab: NavId; setTab: (t: NavId) => void; companionName: string }) {
   return (
     <aside
       style={{
@@ -217,7 +219,7 @@ function Sidebar({ tab, setTab }: { tab: NavId; setTab: (t: NavId) => void }) {
         </span>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 14, color: "var(--text)" }}>
-            Luna
+            {companionName}
           </div>
           <div style={{ fontSize: 11.5, color: "var(--text-faint)" }}>Bạn đồng hành AI</div>
         </div>
@@ -449,15 +451,20 @@ function JourneyMap({ data, currentRef }: { data: ReturnType<typeof buildJourney
   );
 }
 
-// ===== Right rail =====
-function RightRail({ data }: { data: ReturnType<typeof buildJourney> }) {
-  const { quests } = data;
+// ===== Right rail (driven by GET /home) =====
+function RightRail({ home }: { home: HomePayload }) {
   const card: CSSProperties = {
     border: "1px solid var(--border)",
     borderRadius: 18,
     background: "var(--surface)",
     padding: "16px 18px",
   };
+  const { stats, daily_goal, quests_today, next_lesson, companion, profile } = home;
+  const xpDenom = stats.xp_into_level + stats.xp_to_next;
+  const xpPct = xpDenom > 0 ? Math.round((stats.xp_into_level / xpDenom) * 100) : 0;
+  const goalPct = daily_goal.target_min > 0 ? Math.min(100, Math.round((daily_goal.progress_min / daily_goal.target_min) * 100)) : 0;
+  const questsDone = quests_today.filter((q) => q.completed).length;
+
   return (
     <aside
       style={{
@@ -495,7 +502,7 @@ function RightRail({ data }: { data: ReturnType<typeof buildJourney> }) {
         <div>
           <div style={{ fontSize: 12, color: "var(--text-faint)" }}>Chào mừng trở lại,</div>
           <div style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 16, color: "var(--text)" }}>
-            Sẵn sàng học chưa? 🌙
+            {companion.greeting}
           </div>
         </div>
       </div>
@@ -505,90 +512,95 @@ function RightRail({ data }: { data: ReturnType<typeof buildJourney> }) {
           Điểm TOEIC dự kiến
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 14 }}>
-          <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 34, color: "#fff", letterSpacing: "-.01em" }}>455</span>
-          <span style={{ fontSize: 13, fontWeight: 600, color: "var(--accent)" }}>Intermediate</span>
+          <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 34, color: "#fff", letterSpacing: "-.01em" }}>{profile.current_band || "—"}</span>
+          {profile.level_label && <span style={{ fontSize: 13, fontWeight: 600, color: "var(--accent)" }}>{profile.level_label}</span>}
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, color: "var(--text)" }}>
-            <span style={{ color: "var(--brand)" }}>◆</span>Level 4
+            <span style={{ color: "var(--brand)" }}>◆</span>Level {stats.level}
           </span>
-          <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 600, fontSize: 12, color: "var(--text-faint)" }}>620 / 1.000 XP</span>
+          <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 600, fontSize: 12, color: "var(--text-faint)" }}>{stats.xp_into_level} / {xpDenom} XP</span>
         </div>
         <div style={{ height: 9, borderRadius: 999, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
-          <div style={{ height: "100%", width: "62%", borderRadius: 999, background: "var(--neon)", boxShadow: "0 0 12px rgba(255,98,56,.4)" }} />
+          <div style={{ height: "100%", width: `${xpPct}%`, borderRadius: 999, background: "var(--neon)", boxShadow: "0 0 12px rgba(255,98,56,.4)" }} />
         </div>
       </div>
 
-      <button
-        type="button"
-        className="hm-cta"
-        style={{
-          height: 60,
-          border: "none",
-          borderRadius: 18,
-          cursor: "pointer",
-          background: "var(--neon)",
-          display: "flex",
-          alignItems: "center",
-          gap: 13,
-          padding: "0 16px 0 8px",
-          textAlign: "left",
-          boxShadow: "0 9px 26px rgba(255,98,56,.32),0 6px 0 rgba(0,0,0,.28)",
-        }}
-      >
-        <span style={{ flex: "none", width: 44, height: 44, borderRadius: 13, background: "rgba(26,16,48,.18)", display: "grid", placeItems: "center", fontSize: 22 }}>
-          ▶️
-        </span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: "block", fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: 17, color: "#1a1030", lineHeight: 1.15 }}>
-            Học tiếp
+      {next_lesson && (
+        <button
+          type="button"
+          className="hm-cta"
+          style={{
+            height: 60,
+            border: "none",
+            borderRadius: 18,
+            cursor: "pointer",
+            background: "var(--neon)",
+            display: "flex",
+            alignItems: "center",
+            gap: 13,
+            padding: "0 16px 0 8px",
+            textAlign: "left",
+            boxShadow: "0 9px 26px rgba(255,98,56,.32),0 6px 0 rgba(0,0,0,.28)",
+          }}
+        >
+          <span style={{ flex: "none", width: 44, height: 44, borderRadius: 13, background: "rgba(26,16,48,.18)", display: "grid", placeItems: "center", fontSize: 22 }}>
+            ▶️
           </span>
-          <span style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: "rgba(26,16,48,.7)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            Bài 8 · Dạng bài mới
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: 17, color: "#1a1030", lineHeight: 1.15 }}>
+              Học tiếp
+            </span>
+            <span style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: "rgba(26,16,48,.7)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {next_lesson.chapter} · {next_lesson.title}
+            </span>
           </span>
-        </span>
-        <span style={{ flex: "none", fontSize: 20, color: "#1a1030" }}>→</span>
-      </button>
+          <span style={{ flex: "none", fontSize: 20, color: "#1a1030" }}>→</span>
+        </button>
+      )}
 
       <div style={card}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 15, color: "var(--text)" }}>
             <span style={{ fontSize: 16 }}>⚔️</span>Nhiệm vụ hôm nay
           </span>
-          <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 600, fontSize: 12, color: "var(--text-faint)" }}>2/3</span>
+          <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 600, fontSize: 12, color: "var(--text-faint)" }}>{questsDone}/{quests_today.length}</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {quests.map((q, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 11 }}>
-              <span style={{ flex: "none", width: 34, height: 34, borderRadius: 10, display: "grid", placeItems: "center", fontSize: 16, background: q.iconBg, border: "1px solid var(--border)" }}>
-                {q.icon}
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 5 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: q.titleColor }}>{q.title}</span>
-                  <span style={{ fontFamily: "var(--font-numeric)", fontSize: 11, fontWeight: 600, color: "var(--gold)" }}>+{q.xp}</span>
-                </div>
-                <div style={{ height: 7, borderRadius: 999, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: q.pct, borderRadius: 999, background: q.barBg }} />
-                </div>
-              </div>
-              {q.complete ? (
-                <span style={{ flex: "none", width: 22, height: 22, borderRadius: "50%", background: "var(--success)", color: "#0c1f18", fontWeight: 800, fontSize: 12, display: "grid", placeItems: "center" }}>
-                  ✓
+          {quests_today.map((q, i) => {
+            const pct = q.target > 0 ? Math.min(100, Math.round((q.progress / q.target) * 100)) : 0;
+            return (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 11 }}>
+                <span style={{ flex: "none", width: 34, height: 34, borderRadius: 10, display: "grid", placeItems: "center", fontSize: 16, background: q.completed ? "rgba(52,214,160,.14)" : "var(--surface-2)", border: "1px solid var(--border)" }}>
+                  {q.completed ? "✅" : "🎯"}
                 </span>
-              ) : (
-                <span style={{ flex: "none", fontFamily: "var(--font-numeric)", fontSize: 11, fontWeight: 600, color: "var(--text-faint)" }}>{q.frac}</span>
-              )}
-            </div>
-          ))}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 5 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: q.completed ? "var(--text-faint)" : "var(--text)" }}>{q.title}</span>
+                    <span style={{ fontFamily: "var(--font-numeric)", fontSize: 11, fontWeight: 600, color: "var(--gold)" }}>+{q.reward_xp}</span>
+                  </div>
+                  <div style={{ height: 7, borderRadius: 999, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
+                    <div style={{ height: "100%", width: `${pct}%`, borderRadius: 999, background: q.completed ? "var(--success)" : "var(--neon)" }} />
+                  </div>
+                </div>
+                {q.completed ? (
+                  <span style={{ flex: "none", width: 22, height: 22, borderRadius: "50%", background: "var(--success)", color: "#0c1f18", fontWeight: 800, fontSize: 12, display: "grid", placeItems: "center" }}>
+                    ✓
+                  </span>
+                ) : (
+                  <span style={{ flex: "none", fontFamily: "var(--font-numeric)", fontSize: 11, fontWeight: 600, color: "var(--text-faint)" }}>{q.progress}/{q.target}</span>
+                )}
+              </div>
+            );
+          })}
         </div>
         <div style={{ marginTop: 14, paddingTop: 13, borderTop: "1px solid var(--border)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
             <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-muted)" }}>🎯 Mục tiêu ngày</span>
-            <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 600, fontSize: 12, color: "var(--text)" }}>30/50 XP</span>
+            <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 600, fontSize: 12, color: "var(--text)" }}>{daily_goal.progress_min}/{daily_goal.target_min} phút</span>
           </div>
           <div style={{ height: 9, borderRadius: 999, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
-            <div style={{ height: "100%", width: "60%", borderRadius: 999, background: "var(--neon)", boxShadow: "0 0 12px rgba(255,98,56,.4)" }} />
+            <div style={{ height: "100%", width: `${goalPct}%`, borderRadius: 999, background: "var(--neon)", boxShadow: "0 0 12px rgba(255,98,56,.4)" }} />
           </div>
         </div>
       </div>
@@ -596,14 +608,64 @@ function RightRail({ data }: { data: ReturnType<typeof buildJourney> }) {
   );
 }
 
+// Flatten the journey's chapters → nodes (in order) into per-slot overrides
+// for the hand-authored map layout.
+function overridesFrom(journey: JourneyMap | null): NodeOverride[] | undefined {
+  if (!journey) return undefined;
+  const flat: NodeOverride[] = [];
+  for (const ch of journey.chapters) {
+    for (const n of ch.nodes) flat.push({ status: n.status, stars: n.stars });
+  }
+  return flat;
+}
+
+// The chapter containing the current node (for the header subtitle + progress).
+function currentChapter(journey: JourneyMap | null) {
+  if (!journey) return null;
+  return (
+    journey.chapters.find((ch) => ch.nodes.some((n) => n.is_current)) ?? journey.chapters[0] ?? null
+  );
+}
+
 export function HomeJourney() {
+  const router = useRouter();
   const [tab, setTab] = useState<NavId>("learn");
-  const data = useMemo(() => buildJourney(), []);
+  const [home, setHome] = useState<HomePayload | null>(null);
+  const [journey, setJourney] = useState<JourneyMap | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const currentRef = useRef<HTMLDivElement>(null);
 
-  // Center the "you are here" node in the viewport on mount (ported from
-  // componentDidMount). Respects prefers-reduced-motion via instant jump.
   useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const [h, j] = await Promise.all([getHome(), getJourney()]);
+        if (!alive) return;
+        setHome(h);
+        setJourney(j);
+      } catch (e) {
+        if (!alive) return;
+        // Not onboarded yet → send them through setup.
+        if (e instanceof ApiError && e.code === "onboarding_required") {
+          router.replace("/onboarding");
+          return;
+        }
+        setError(e instanceof ApiError ? e.message : "Không tải được trang chủ.");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [router]);
+
+  const data = useMemo(() => buildJourney(overridesFrom(journey)), [journey]);
+
+  // Center the "you are here" node in the viewport once data is rendered.
+  useEffect(() => {
+    if (!home) return;
     const t = setTimeout(() => {
       const el = currentRef.current;
       if (!el) return;
@@ -612,7 +674,31 @@ export function HomeJourney() {
       window.scrollTo(0, Math.max(0, target));
     }, 140);
     return () => clearTimeout(t);
-  }, []);
+  }, [home]);
+
+  if (loading) {
+    return (
+      <div className="hm" style={{ minHeight: "100vh", display: "grid", placeItems: "center", backgroundColor: "#120E26", color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
+        <span style={{ width: 26, height: 26, borderRadius: "50%", border: "3px solid rgba(255,255,255,.2)", borderTopColor: "var(--brand)", animation: "hm-bob 1s linear infinite" }} />
+      </div>
+    );
+  }
+
+  if (error || !home) {
+    return (
+      <div className="hm" style={{ minHeight: "100vh", display: "grid", placeItems: "center", backgroundColor: "#120E26", color: "var(--text-muted)", fontFamily: "var(--font-body)", padding: 24, textAlign: "center" }}>
+        <div>
+          <p style={{ marginBottom: 14 }}>{error || "Không tải được trang chủ."}</p>
+          <button type="button" onClick={() => location.reload()} className="hm-cta" style={{ height: 46, padding: "0 22px", border: "none", borderRadius: 12, cursor: "pointer", fontFamily: "var(--font-heading)", fontWeight: 700, color: "#1a1030", background: "var(--neon)" }}>
+            Thử lại
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const chapter = currentChapter(journey);
+  const streak = home.stats.streak;
 
   return (
     <div
@@ -629,7 +715,7 @@ export function HomeJourney() {
         fontFamily: "var(--font-body)",
       }}
     >
-      <Sidebar tab={tab} setTab={setTab} />
+      <Sidebar tab={tab} setTab={setTab} companionName={home.companion.name} />
 
       <main style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         <div
@@ -651,15 +737,19 @@ export function HomeJourney() {
             <h1 style={{ fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: 22, color: "#fff", letterSpacing: "-.02em", margin: "0 0 2px" }}>
               Bản đồ hành trình
             </h1>
-            <div style={{ fontSize: 13, color: "var(--text-faint)" }}>Chương 3 · Nền tảng TOEIC</div>
+            <div style={{ fontSize: 13, color: "var(--text-faint)" }}>
+              {chapter ? `${chapter.title} · TOEIC` : "TOEIC"}
+            </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 38, padding: "0 14px", border: "1px solid var(--border)", borderRadius: 999, background: "var(--surface)", fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>
-              Tiến độ chương <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, color: "var(--text)" }}>7/14</span>
-            </span>
+            {chapter && (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 38, padding: "0 14px", border: "1px solid var(--border)", borderRadius: 999, background: "var(--surface)", fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>
+                Tiến độ chương <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, color: "var(--text)" }}>{chapter.chapter_progress}</span>
+              </span>
+            )}
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 38, padding: "0 14px", border: "1px solid rgba(255,122,26,.35)", borderRadius: 999, background: "rgba(255,122,26,.12)" }}>
               <span style={{ fontSize: 15, animation: "hm-flame 1.6s ease-in-out infinite" }}>🔥</span>
-              <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 15, color: "#FFB020" }}>5</span>
+              <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 15, color: "#FFB020" }}>{streak}</span>
             </span>
           </div>
         </div>
@@ -667,7 +757,7 @@ export function HomeJourney() {
         <JourneyMap data={data} currentRef={currentRef} />
       </main>
 
-      <RightRail data={data} />
+      <RightRail home={home} />
     </div>
   );
 }

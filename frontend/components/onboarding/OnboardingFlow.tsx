@@ -1,8 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PIX, type SpriteName } from "@/lib/sprites";
+import {
+  ApiError,
+  completeOnboarding,
+  generatePlacement,
+  getOnboardingOptions,
+  getOnboardingStatus,
+  setCompanion as apiSetCompanion,
+  setTarget as apiSetTarget,
+  skipTest as apiSkipTest,
+  submitPlacement,
+  submitSelfAssessment,
+  type OnboardingOptions,
+  type PlacementTest,
+} from "@/lib/api";
 
 /* ── Static data (ported from Smartudy Onboarding.dc.html) ───────────────── */
 
@@ -13,14 +27,6 @@ const LEVELS = [
   { name: "Trung cấp", desc: "Đọc/nghe ý chính, còn vấp ngữ pháp." },
   { name: "Khá vững", desc: "Xử lý tốt hầu hết tình huống quen thuộc." },
   { name: "Thành thạo", desc: "Tự tin với văn bản & hội thoại phức tạp." },
-];
-
-const QUESTIONS = [
-  { q: "She has worked at this company ___ 2019.", opts: ["since", "for", "from", "at"], correct: 0 },
-  { q: "We need to ___ the deadline by the end of the week.", opts: ["catch", "meet", "take", "do"], correct: 1 },
-  { q: "The meeting was ___ because of the heavy storm.", opts: ["postpone", "postponing", "postponed", "postpones"], correct: 2 },
-  { q: "If I ___ more time, I would help you with the report.", opts: ["have", "had", "has", "having"], correct: 1 },
-  { q: "All documents must be submitted ___ Friday afternoon.", opts: ["until", "since", "by", "on"], correct: 2 },
 ];
 
 type SkillKey = "reading" | "listening" | "speaking" | "writing";
@@ -46,6 +52,16 @@ const CHAR_DEFS: { id: SpriteName; name: string; role: string; persona: string; 
   { id: "park", name: "Prof. Park", role: "Hài hước · ghi nhớ lâu", persona: "Dạy từ vựng bằng câu chuyện khó quên.", bg: "linear-gradient(160deg,rgba(201,195,214,.26),rgba(73,67,57,.32))" },
   { id: "grace", name: "Grace", role: "Ấm áp · luyện nghe", persona: "Nói chậm, rõ — hợp khi bạn mới luyện Nghe.", bg: "linear-gradient(160deg,rgba(176,91,214,.32),rgba(142,63,176,.28))" },
 ];
+
+// Emoji per placed band label (for the result screen).
+const BAND_EMOJI: Record<string, string> = {
+  Starter: "🌱",
+  Elementary: "🌤️",
+  Intermediate: "⭐",
+  "Upper-Intermediate": "🚀",
+  Advanced: "🔥",
+  Proficient: "🏆",
+};
 
 const NEON = "linear-gradient(95deg,#FFD75E,#FF6238 38%,#E0529C 70%,#8C6FEA)";
 
@@ -102,14 +118,58 @@ export function OnboardingFlow() {
   const [skills, setSkills] = useState<SkillKey[]>(["reading", "listening"]);
   const [ratings, setRatings] = useState<Record<SkillKey, number>>({ reading: 2, listening: 1, speaking: 0, writing: 0 });
   const [qIndex, setQIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [answersById, setAnswersById] = useState<Record<string, number>>({});
   const [character, setCharacter] = useState<SpriteName>("luna");
   const [playing, setPlaying] = useState<string | null>(null);
   const [confetti] = useState<Confetto[]>(makeConfetti);
 
+  // API-backed state
+  const [options, setOptions] = useState<OnboardingOptions | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [apiError, setApiError] = useState("");
+  const [needTest, setNeedTest] = useState(true);
+  const [placement, setPlacement] = useState<PlacementTest | null>(null);
+  const [placed, setPlaced] = useState<{ range: string; label: string } | null>(null);
+
   const playTimer = useRef<ReturnType<typeof setTimeout>>();
   const dragSkill = useRef<SkillKey | null>(null);
   const dragRect = useRef<DOMRect | null>(null);
+
+  // Load options (for the real IDs) + status (resume / already-onboarded check).
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const [opts, status] = await Promise.all([getOnboardingOptions(), getOnboardingStatus()]);
+        if (!alive) return;
+        setOptions(opts);
+        if (status.onboarded) {
+          router.replace("/home");
+          return;
+        }
+      } catch (e) {
+        if (alive) setApiError(e instanceof ApiError ? e.message : "Không tải được dữ liệu thiết lập.");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [router]);
+
+  const certId = useMemo(() => options?.certificates.find((c) => c.code === "TOEIC")?.id, [options]);
+  const skillIdByCode = useMemo(() => {
+    const m: Record<string, string> = {};
+    options?.skills.forEach((s) => (m[s.code] = s.id));
+    return m;
+  }, [options]);
+  const companionIdBySlug = useMemo(() => {
+    const m: Record<string, string> = {};
+    options?.companions.forEach((c) => (m[c.slug] = c.id));
+    return m;
+  }, [options]);
 
   const goStep = useCallback((n: number) => {
     setStep(Math.max(1, n));
@@ -163,29 +223,81 @@ export function OnboardingFlow() {
   const toggleSkill = (k: SkillKey) =>
     setSkills((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]));
 
-  const answer = (idx: number) => {
-    if (answers[qIndex] != null) return;
-    setAnswers((prev) => ({ ...prev, [qIndex]: idx }));
-  };
-  const testNext = () => {
-    if (qIndex + 1 >= QUESTIONS.length) goStep(5);
-    else setQIndex(qIndex + 1);
-  };
   const playVoice = (id: string) => {
     setPlaying(id);
     clearTimeout(playTimer.current);
     playTimer.current = setTimeout(() => setPlaying((p) => (p === id ? null : p)), 1800);
   };
 
-  const needsTest = skills.reduce((mx, k) => Math.max(mx, ratings[k]), 0) >= 2;
+  /* ── placement test (backend-driven) ───────────────────────────────────── */
+  const questions = placement?.questions ?? [];
+  const q = questions[qIndex];
+  const chosenIdx = q ? answersById[q.id] : undefined;
+  const answered = chosenIdx != null;
+  const isLastQ = qIndex + 1 >= questions.length;
 
-  const onCta = () => {
-    if (step === 6) {
-      // Onboarding finished → enter the app (home journey map).
-      router.push("/home");
+  const answerTest = (qid: string, idx: number) => setAnswersById((prev) => ({ ...prev, [qid]: idx }));
+
+  const testNext = async () => {
+    if (busy) return;
+    if (!isLastQ) {
+      setQIndex((i) => i + 1);
       return;
     }
-    goStep(step + 1);
+    if (!placement) return;
+    setBusy(true);
+    setApiError("");
+    try {
+      const answers = Object.entries(answersById).map(([question_id, choice_index]) => ({ question_id, choice_index }));
+      const r = await submitPlacement({ test_id: placement.test_id, answers });
+      setPlaced({ range: r.range, label: r.level_label });
+      goStep(5); // → choose companion, then result (step 6)
+    } catch (e) {
+      setApiError(e instanceof ApiError ? e.message : "Không chấm được bài, thử lại nhé.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /* ── step CTA (footer) → API calls ─────────────────────────────────────── */
+  const onCta = async () => {
+    if (busy) return;
+    setApiError("");
+    setBusy(true);
+    try {
+      if (step === 1) {
+        if (!certId) throw new ApiError("Chưa tải được chứng chỉ.", { status: 0 });
+        await apiSetTarget({ certificate_id: certId, cert_mode: 2 });
+        goStep(2);
+      } else if (step === 2) {
+        goStep(3);
+      } else if (step === 3) {
+        const res = await submitSelfAssessment(skills.map((k) => ({ skill_id: skillIdByCode[k], score: ratings[k] })));
+        setNeedTest(res.need_test);
+        if (res.need_test) {
+          const t = await generatePlacement();
+          setPlacement(t);
+          setQIndex(0);
+          setAnswersById({});
+        }
+        goStep(4);
+      } else if (step === 4) {
+        // skip path only (the test path uses testNext)
+        const r = await apiSkipTest();
+        setPlaced({ range: r.range, label: r.level_label });
+        goStep(5);
+      } else if (step === 5) {
+        await apiSetCompanion(companionIdBySlug[character]);
+        goStep(6);
+      } else if (step === 6) {
+        await completeOnboarding();
+        router.push("/home");
+      }
+    } catch (e) {
+      setApiError(e instanceof ApiError ? e.message : "Có lỗi xảy ra, thử lại nhé.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   /* ── derived view data ─────────────────────────────────────────────────── */
@@ -196,34 +308,31 @@ export function OnboardingFlow() {
 
   const skillHint = skills.length === 0 ? "Hãy chọn ít nhất 1 kỹ năng để tiếp tục." : `Đã chọn ${skills.length} kỹ năng — tuyệt vời!`;
 
-  const q = QUESTIONS[qIndex];
-  const chosen = answers[qIndex];
-  const answered = chosen != null;
-  const correctSoFar = Object.keys(answers).reduce((acc, qi) => {
-    const i = Number(qi);
-    return QUESTIONS[i] && answers[i] === QUESTIONS[i].correct ? acc + 1 : acc;
-  }, 0);
-  const isLastQ = qIndex + 1 >= QUESTIONS.length;
-
   const charName = CHAR_DEFS.find((c) => c.id === character)?.name ?? "Luna";
 
-  let result: { range: string; tier: string; emoji: string };
-  if (!needsTest) result = { range: "10 – 250", tier: "Starter", emoji: "🌱" };
-  else if (correctSoFar >= 4) result = { range: "605 – 780", tier: "Upper-Intermediate", emoji: "🚀" };
-  else if (correctSoFar === 3) result = { range: "455 – 600", tier: "Intermediate", emoji: "⭐" };
-  else result = { range: "255 – 450", tier: "Elementary", emoji: "🌤️" };
-  const resultMessage = `Tuyệt vời! ${charName} đã chuẩn bị lộ trình ${result.tier} với bài học mỗi ngày. Cùng bắt đầu nào!`;
+  const resultRange = placed?.range ?? "—";
+  const resultTier = placed?.label ?? "Starter";
+  const resultEmoji = BAND_EMOJI[resultTier] ?? "⭐";
+  const resultMessage = `Tuyệt vời! ${charName} đã chuẩn bị lộ trình ${resultTier} với bài học mỗi ngày. Cùng bắt đầu nào!`;
 
-  const showTest = step === 4 && needsTest;
-  const showSkip = step === 4 && !needsTest;
-  const showFooter = !(step === 4 && needsTest);
-  const ctaDisabled = step === 2 && skills.length === 0;
+  const showTest = step === 4 && needTest;
+  const showSkip = step === 4 && !needTest;
+  const showFooter = !(step === 4 && needTest);
+  const ctaDisabled = busy || (step === 2 && skills.length === 0) || (step === 1 && !certId);
   const ctaLabel = step === 6 ? "Bắt đầu học" : "Tiếp tục";
   const ctaIcon = step === 6 ? "🚀" : "→";
 
   const cardTitle: React.CSSProperties = { fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: 26, color: "#fff", letterSpacing: "-.02em", margin: "0 0 6px" };
   const eyebrow: React.CSSProperties = { fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--accent)", marginBottom: 8 };
   const lead: React.CSSProperties = { fontSize: 15, color: "var(--text-muted)", margin: "0 0 24px" };
+
+  if (loading) {
+    return (
+      <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", backgroundColor: "#120E26", color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
+        <span style={{ width: 26, height: 26, borderRadius: "50%", border: "3px solid rgba(255,255,255,.2)", borderTopColor: "var(--brand)", animation: "ob-bob 1s linear infinite" }} />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -271,6 +380,12 @@ export function OnboardingFlow() {
 
           {/* card */}
           <section style={{ border: "1px solid var(--border-2)", borderRadius: 26, background: "linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.018))", boxShadow: "0 30px 80px rgba(0,0,0,.5)", padding: "34px 36px", minHeight: 440, display: "flex", flexDirection: "column" }}>
+
+            {apiError && (
+              <div role="alert" style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(255,107,110,.10)", border: "1px solid rgba(255,107,110,.4)", color: "var(--error)", borderRadius: 12, padding: "10px 14px", marginBottom: 18, fontSize: 13.5, fontWeight: 600 }}>
+                <span aria-hidden="true">⚠</span> {apiError}
+              </div>
+            )}
 
             {/* STEP 1 · cert */}
             {step === 1 && (
@@ -372,45 +487,36 @@ export function OnboardingFlow() {
               </div>
             )}
 
-            {/* STEP 4 · mini test */}
+            {/* STEP 4 · placement test (backend questions, no answer key on client) */}
             {showTest && (
               <div style={{ flex: 1, display: "flex", flexDirection: "column", ...fadein }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--accent)" }}>Mini test · xác định trình độ</span>
-                  <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 13, color: "var(--text-muted)" }}>Câu {qIndex + 1}/{QUESTIONS.length}</span>
+                  <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 13, color: "var(--text-muted)" }}>Câu {qIndex + 1}/{questions.length}</span>
                 </div>
                 <div style={{ height: 8, borderRadius: 999, background: "rgba(255,255,255,.08)", overflow: "hidden", marginBottom: 22 }}>
-                  <div style={{ height: "100%", width: `${((qIndex + (answered ? 1 : 0)) / QUESTIONS.length) * 100}%`, borderRadius: 999, background: "var(--neon)", transition: "width .35s" }} />
+                  <div style={{ height: "100%", width: `${((qIndex + (answered ? 1 : 0)) / Math.max(1, questions.length)) * 100}%`, borderRadius: 999, background: "var(--neon)", transition: "width .35s" }} />
                 </div>
-                <h1 style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 21, color: "#fff", lineHeight: 1.4, margin: "0 0 20px" }}>{q.q}</h1>
+                <h1 style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 21, color: "#fff", lineHeight: 1.4, margin: "0 0 20px" }}>{q?.prompt}</h1>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  {q.opts.map((txt, idx) => {
-                    const isC = idx === q.correct;
-                    const isChosen = idx === chosen;
-                    let border = "var(--border-2)", bg = "rgba(255,255,255,.04)", op = 1, mark = "", markColor = "", keyBg = "var(--surface-2)", keyColor = "var(--text-muted)";
-                    if (answered) {
-                      if (isC) { border = "var(--success)"; bg = "rgba(52,214,160,.12)"; mark = "✓"; markColor = "var(--success)"; keyBg = "var(--success)"; keyColor = "#0c1f18"; }
-                      else if (isChosen) { border = "var(--error)"; bg = "rgba(255,107,110,.1)"; mark = "✕"; markColor = "var(--error)"; keyBg = "var(--error)"; keyColor = "#2a0c0c"; }
-                      else { op = 0.45; }
-                    }
+                  {q?.options.map((txt, idx) => {
+                    const isChosen = idx === chosenIdx;
+                    const border = isChosen ? "var(--brand)" : "var(--border-2)";
+                    const bg = isChosen ? "rgba(140,111,234,.12)" : "rgba(255,255,255,.04)";
+                    const keyBg = isChosen ? "var(--brand)" : "var(--surface-2)";
+                    const keyColor = isChosen ? "#1a1030" : "var(--text-muted)";
                     return (
-                      <button key={idx} type="button" onClick={() => answer(idx)} disabled={answered} className="ob-opt" style={{ display: "flex", alignItems: "center", gap: 13, textAlign: "left", padding: "15px 16px", border: "1.5px solid", borderColor: border, borderRadius: 14, background: bg, color: "var(--text)", opacity: op, cursor: answered ? "default" : "pointer", fontFamily: "var(--font-body)", fontSize: 15, transition: "all .15s" }}>
+                      <button key={idx} type="button" onClick={() => answerTest(q.id, idx)} className="ob-opt" style={{ display: "flex", alignItems: "center", gap: 13, textAlign: "left", padding: "15px 16px", border: "1.5px solid", borderColor: border, borderRadius: 14, background: bg, color: "var(--text)", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 15, transition: "all .15s" }}>
                         <span style={{ flex: "none", width: 28, height: 28, borderRadius: 8, display: "grid", placeItems: "center", fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 13, background: keyBg, color: keyColor }}>{String.fromCharCode(65 + idx)}</span>
                         <span style={{ flex: 1 }}>{txt}</span>
-                        {mark && <span style={{ fontSize: 16, color: markColor }}>{mark}</span>}
                       </button>
                     );
                   })}
                 </div>
-                {answered && (
-                  <div style={{ marginTop: 16, fontSize: 13.5, color: chosen === q.correct ? "var(--success)" : "var(--error)", fontWeight: 600, animation: "ob-fadein .25s ease-out" }}>
-                    {chosen === q.correct ? "Chính xác! Tuyệt lắm 🎉" : `Chưa đúng — đáp án là "${q.opts[q.correct]}". Không sao, cứ tiếp tục nhé!`}
-                  </div>
-                )}
                 <div style={{ flex: 1 }} />
                 <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 22 }}>
-                  <button type="button" onClick={testNext} disabled={!answered} className="ob-test-next" style={{ height: 50, padding: "0 26px", border: "none", borderRadius: 13, cursor: answered ? "pointer" : "default", fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 15, color: "#1a1030", background: "var(--neon)", display: "inline-flex", alignItems: "center", gap: 8, opacity: answered ? 1 : 0.5, boxShadow: "0 6px 18px rgba(255,98,56,.32),0 5px 0 rgba(0,0,0,.26)", transition: "transform .12s,box-shadow .12s" }}>
-                    {isLastQ ? "Xem kết quả" : "Câu tiếp theo"} <span aria-hidden="true">→</span>
+                  <button type="button" onClick={testNext} disabled={!answered || busy} className="ob-test-next" style={{ height: 50, padding: "0 26px", border: "none", borderRadius: 13, cursor: answered && !busy ? "pointer" : "default", fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 15, color: "#1a1030", background: "var(--neon)", display: "inline-flex", alignItems: "center", gap: 8, opacity: answered && !busy ? 1 : 0.5, boxShadow: "0 6px 18px rgba(255,98,56,.32),0 5px 0 rgba(0,0,0,.26)", transition: "transform .12s,box-shadow .12s" }}>
+                    {busy ? "Đang chấm…" : isLastQ ? "Xem kết quả" : "Câu tiếp theo"} <span aria-hidden="true">→</span>
                   </button>
                 </div>
               </div>
@@ -481,8 +587,8 @@ export function OnboardingFlow() {
                 <div style={{ position: "relative", animation: "ob-pop .5s cubic-bezier(.22,1,.36,1) both" }}>
                   <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: "var(--accent)", marginBottom: 10 }}>🎉 Lộ trình đã sẵn sàng</div>
                   <div style={{ fontSize: 15, color: "var(--text-muted)", marginBottom: 6 }}>Điểm TOEIC dự kiến của bạn</div>
-                  <div style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 52, lineHeight: 1, letterSpacing: "-.02em", background: "var(--neon)", WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent", color: "transparent" }}>{result.range}</div>
-                  <div style={{ marginTop: 12, display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 15, color: "var(--text)", background: "var(--surface-2)", border: "1px solid var(--border-2)", padding: "8px 16px", borderRadius: 999 }}><span style={{ fontSize: 17 }}>{result.emoji}</span>{result.tier}</div>
+                  <div style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 52, lineHeight: 1, letterSpacing: "-.02em", background: "var(--neon)", WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent", color: "transparent" }}>{resultRange}</div>
+                  <div style={{ marginTop: 12, display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 15, color: "var(--text)", background: "var(--surface-2)", border: "1px solid var(--border-2)", padding: "8px 16px", borderRadius: 999 }}><span style={{ fontSize: 17 }}>{resultEmoji}</span>{resultTier}</div>
                 </div>
                 <p style={{ position: "relative", fontSize: 15, lineHeight: 1.6, color: "var(--text-muted)", maxWidth: "40ch", margin: "6px auto 0" }}>{resultMessage}</p>
               </div>
@@ -492,7 +598,7 @@ export function OnboardingFlow() {
             {showFooter && (
               <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 26, paddingTop: 22, borderTop: "1px solid var(--border)" }}>
                 <button type="button" onClick={onCta} disabled={ctaDisabled} className="ob-cta" style={{ height: 54, padding: "0 30px", border: "none", borderRadius: 14, cursor: ctaDisabled ? "not-allowed" : "pointer", fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 16, color: "#1a1030", background: "var(--neon)", display: "inline-flex", alignItems: "center", gap: 9, opacity: ctaDisabled ? 0.5 : 1, boxShadow: "0 7px 22px rgba(255,98,56,.34),0 6px 0 rgba(0,0,0,.28)", transition: "transform .12s,box-shadow .12s,filter .12s" }}>
-                  {ctaLabel} <span aria-hidden="true">{ctaIcon}</span>
+                  {busy ? "Đang lưu…" : ctaLabel} <span aria-hidden="true">{ctaIcon}</span>
                 </button>
               </div>
             )}

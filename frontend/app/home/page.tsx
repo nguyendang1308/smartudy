@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthGuard } from "@/components/AuthGuard";
 import { HomeJourney } from "@/components/home/HomeJourney";
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <HomeJourney />;
+  return (
+    <AuthGuard>
+      <HomeJourney />
+    </AuthGuard>
+  );
 }

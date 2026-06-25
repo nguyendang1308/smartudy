@@ -22,8 +22,8 @@ type Profile struct {
 
 // SelfAssessment is a (skill, score) self-rating.
 type SelfAssessment struct {
-	SkillID string
-	Score   int
+	SkillID string `json:"skill_id"`
+	Score   int    `json:"score"`
 }
 
 // ProfileStore manages user_profiles, self_assessments, and user_stats.

@@ -91,7 +91,14 @@ interface NodeDef {
   label: string;
 }
 
-export function buildJourney(): JourneyData {
+// NodeOverride supplies live per-node progress (from GET /journey), applied to
+// the static layout slots by index. Geometry + node kind stay hand-authored.
+export interface NodeOverride {
+  status: "locked" | "active" | "done";
+  stars: number | null;
+}
+
+export function buildJourney(override?: NodeOverride[]): JourneyData {
   // ----- hex geometry (desktop, wider) -----
   const r = 46,
     dx = 69,
@@ -183,6 +190,12 @@ export function buildJourney(): JourneyData {
     const c = ctr(nd.col, nd.row),
       reg = regionOf(nd.row),
       acc = accent[reg];
+    // When live progress is supplied, the node's state/stars come from the
+    // backend; otherwise the static demo state is used. Geometry + kind
+    // (icon shape) always come from the hand-authored layout.
+    const ov = override?.[i];
+    const state: NodeState = ov ? (ov.status === "active" ? "current" : ov.status) : nd.state;
+    const starsCount = ov ? (ov.stars ?? 0) : (nd.stars ?? 0);
     let size = 44,
       icon = "✓",
       iconSize = 20,
@@ -196,7 +209,7 @@ export function buildJourney(): JourneyData {
       labelColor = "var(--text-muted)",
       label = nd.label;
     const stars: StarDef[] = [];
-    if (nd.state === "current") {
+    if (state === "current") {
       curIdx = i;
     }
     if (nd.kind === "boss") {
@@ -211,14 +224,14 @@ export function buildJourney(): JourneyData {
       icon = "🎁";
       iconSize = 24;
     }
-    if (nd.state === "done") {
+    if (state === "done") {
       bg = `linear-gradient(160deg,${acc},rgba(255,255,255,.2))`;
       shadow = `0 5px 16px ${acc}66`;
       iconColor = reg === "A" ? "#06231b" : "#fff";
       if (nd.kind === "lesson") {
         showStars = true;
         for (let k = 0; k < 3; k++) {
-          const on = k < (nd.stars ?? 0);
+          const on = k < starsCount;
           stars.push({
             color: on ? "#FFD75E" : "rgba(255,255,255,.22)",
             glow: on ? "drop-shadow(0 0 4px rgba(255,215,94,.7))" : "none",
@@ -226,7 +239,7 @@ export function buildJourney(): JourneyData {
         }
       }
       labelColor = "var(--text)";
-    } else if (nd.state === "locked") {
+    } else if (state === "locked") {
       bg = "rgba(255,255,255,.06)";
       borderCss = "1.5px solid var(--border-2)";
       iconColor = "var(--text-faint)";
@@ -246,7 +259,7 @@ export function buildJourney(): JourneyData {
       " " +
       nd.label +
       " · " +
-      (nd.state === "done" ? "đã hoàn thành" : nd.state === "current" ? "đang học" : "đã khóa");
+      (state === "done" ? "đã hoàn thành" : state === "current" ? "đang học" : "đã khóa");
     return {
       left: Math.round(c.cx),
       top: Math.round(c.cy),
@@ -261,16 +274,16 @@ export function buildJourney(): JourneyData {
       borderCss,
       shadow,
       cursor,
-      locked: nd.state === "locked",
-      isCurrent: nd.state === "current",
-      isPlain: nd.state !== "current",
+      locked: state === "locked",
+      isCurrent: state === "current",
+      isPlain: state !== "current",
       showStars,
       stars,
       label,
       labelColor,
       aria,
       z: Math.round(c.cy),
-      curAttr: nd.state === "current" ? "yes" : "no",
+      curAttr: state === "current" ? "yes" : "no",
     };
   });
 

@@ -9,28 +9,28 @@ import (
 
 // Certificate is a row in certificates.
 type Certificate struct {
-	ID         string
-	Code       string
-	Name       string
-	LanguageID string
+	ID         string `json:"id"`
+	Code       string `json:"code"`
+	Name       string `json:"name"`
+	LanguageID string `json:"language_id"`
 }
 
 // Skill is a row in skills.
 type Skill struct {
-	ID     string
-	Code   string
-	Name   string
-	Active bool
+	ID     string `json:"id"`
+	Code   string `json:"code"`
+	Name   string `json:"name"`
+	Active bool   `json:"active"`
 }
 
 // Companion is a row in ai_companions (the fields onboarding needs).
 type Companion struct {
-	ID        string
-	Slug      string
-	Name      string
-	Persona   *string
-	AvatarURL *string
-	SortOrder int
+	ID        string  `json:"id"`
+	Slug      string  `json:"slug"`
+	Name      string  `json:"name"`
+	Persona   *string `json:"persona"`
+	AvatarURL *string `json:"avatar_url"`
+	SortOrder int     `json:"sort_order"`
 }
 
 // Band is a row in toeic_bands.
