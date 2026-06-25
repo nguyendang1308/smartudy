@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Logo } from "@/components/Logo";
 
 export function Nav() {
@@ -15,12 +16,12 @@ export function Nav() {
           <a href="#faq">Hỏi đáp</a>
         </nav>
         <div className="nav-cta">
-          <a href="#" className="btn btn-ghost" style={{ padding: "11px 18px" }}>
+          <Link href="/auth" className="btn btn-ghost" style={{ padding: "11px 18px" }}>
             Đăng nhập
-          </a>
-          <a href="#" className="btn btn-neon" style={{ padding: "11px 22px" }}>
+          </Link>
+          <Link href="/auth" className="btn btn-neon" style={{ padding: "11px 22px" }}>
             Bắt đầu
-          </a>
+          </Link>
         </div>
       </div>
     </header>

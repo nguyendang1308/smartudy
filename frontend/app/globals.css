@@ -179,3 +179,76 @@ footer{border-top:1px solid var(--border);padding:var(--sp-16) 0 var(--sp-10);ma
   .reveal{opacity:1;transform:none;transition:none}.logo-svg .draw{stroke-dashoffset:0}
   .btn:active{transform:none}
 }
+
+/* =========================================================================
+   Auth page (login / register) — ported from Smartudy Auth.dc.html.
+   New tokens + the sd-* keyframes; interactive elements use classes so
+   :hover/:focus/:active work (the .dc format expressed these via style-* attrs).
+   ========================================================================= */
+:root{
+  --error:#FF6B6E;
+  --success:#34D6A0;
+}
+@keyframes sd-spin{to{transform:rotate(360deg)}}
+@keyframes sd-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes sd-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,98,56,.55),0 6px 18px rgba(255,98,56,.4)}50%{box-shadow:0 0 0 9px rgba(255,98,56,0),0 6px 18px rgba(255,98,56,.4)}}
+@keyframes sd-flame{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.12) rotate(2deg)}}
+@keyframes sd-fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.sd-auth-input{width:100%;height:50px;padding:0 15px;font-family:var(--font-body);font-size:15px;color:var(--text);background:rgba(255,255,255,.04);border:1.5px solid var(--border-2);border-radius:13px;outline:none;transition:border-color .15s,box-shadow .15s}
+.sd-auth-input::placeholder{color:var(--text-faint)}
+.sd-auth-input.has-toggle{padding-right:64px}
+.sd-auth-input.is-error{border-color:var(--error)}
+.sd-auth-input:focus{border-color:var(--brand);box-shadow:0 0 0 4px var(--focus-ring)}
+
+.sd-submit{margin-top:6px;height:54px;border:none;border-radius:14px;cursor:pointer;font-family:var(--font-heading);font-weight:700;font-size:16px;color:#1a1030;background:var(--neon);display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 7px 22px rgba(255,98,56,.34),0 6px 0 rgba(0,0,0,.28);transition:transform .12s cubic-bezier(.22,1,.36,1),box-shadow .12s,filter .12s}
+.sd-submit:hover{filter:brightness(1.07)}
+.sd-submit:active{transform:translateY(6px);box-shadow:0 7px 22px rgba(255,98,56,.2),0 0 0 rgba(0,0,0,.28)}
+
+.sd-google{width:100%;height:52px;border:1.5px solid var(--border-2);border-radius:14px;background:transparent;color:var(--text);font-family:var(--font-heading);font-weight:600;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:11px;transition:border-color .15s,background .15s}
+.sd-google:hover{border-color:var(--brand);background:rgba(255,255,255,.04)}
+
+.sd-pwtoggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);height:34px;padding:0 11px;border:none;border-radius:9px;background:var(--surface-2);color:var(--text-muted);font-family:var(--font-body);font-size:12.5px;font-weight:600;cursor:pointer}
+
+.sd-tab{height:44px;border:none;border-radius:10px;cursor:pointer;font-family:var(--font-heading);font-weight:700;font-size:15px;transition:all .18s cubic-bezier(.22,1,.36,1);background:transparent;color:var(--text-muted)}
+.sd-tab.is-active{background:rgba(255,255,255,.10);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.1)}
+
+.sd-back{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--text-muted);text-decoration:none;transition:color .15s}
+.sd-back:hover{color:var(--text)}
+
+.sd-link{color:var(--brand);text-decoration:none}
+.sd-switch{border:none;background:none;padding:0;font-family:var(--font-body);font-size:14px;font-weight:700;color:var(--brand);cursor:pointer}
+.sd-forgot{font-size:13px;font-weight:600;color:var(--brand);text-decoration:none}
+
+/* The auth card is a <section>, but the landing's global `section{padding:80px 0}`
+   rule must NOT apply here — it would push both panels inward and reveal a band
+   of card background at the top/bottom. The card itself has no padding (each
+   panel supplies its own), matching the design. */
+.sd-auth-card{padding:0}
+
+/* Stack the card on narrow screens; the brand panel is desktop-only. */
+@media(max-width:880px){
+  .sd-auth-card{grid-template-columns:1fr!important}
+  .sd-brand-panel{display:none!important}
+}
+
+/* =========================================================================
+   Page-enter transition — wrapper lives in app/template.tsx, which remounts
+   on every navigation so this fade replays on each route change. Opacity-only
+   (no transform) to avoid disturbing fixed backgrounds / sticky nav.
+   Disabled automatically by the prefers-reduced-motion rule above.
+   ========================================================================= */
+.route-transition{animation:route-fade-in .4s var(--ease-out) both}
+@keyframes route-fade-in{from{opacity:0}to{opacity:1}}
+
+/* =========================================================================
+   Onboarding flow (/onboarding) — ported from Smartudy Onboarding.dc.html.
+   Namespaced ob-* so they don't collide with the auth page's sd-* keyframes
+   (the design reused names sd-bob/sd-fadein with different values).
+   Disabled automatically by the prefers-reduced-motion rule above.
+   ========================================================================= */
+@keyframes ob-fadein{from{transform:translateY(9px)}to{transform:translateY(0)}}
+@keyframes ob-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes ob-pop{0%{transform:scale(.86)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes ob-fall{0%{transform:translateY(-30px) rotate(0);opacity:1}100%{transform:translateY(520px) rotate(560deg);opacity:0}}
+@keyframes ob-eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}

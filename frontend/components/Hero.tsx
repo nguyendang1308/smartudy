@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PixelSprite } from "@/components/PixelSprite";
 
 export function Hero() {
@@ -47,9 +48,9 @@ export function Hero() {
             XP và giữ streak để tiến mỗi ngày.
           </p>
           <div className="hero-actions">
-            <a href="#" className="btn btn-neon btn-lg">
+            <Link href="/auth" className="btn btn-neon btn-lg">
               Bắt đầu miễn phí
-            </a>
+            </Link>
             <a href="#how" className="btn btn-ghost btn-lg">
               Xem cách hoạt động
             </a>
