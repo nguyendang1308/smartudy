@@ -1,3 +1,0 @@
--- 000001_init (up)
--- Initial, intentionally empty migration for the scaffold phase.
--- Real schema (users, tests, questions, attempts, ...) will be added later.

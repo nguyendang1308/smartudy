@@ -1,4 +1,4 @@
-.PHONY: help infra-up infra-down infra-logs backend ai ai-setup frontend frontend-setup migrate migrate-down
+.PHONY: help infra-up infra-down infra-logs backend ai ai-setup frontend frontend-setup migrate migrate-up migrate-down migrate-create
 
 DATABASE_URL ?= postgres://smartudy:smartudy@localhost:5432/smartudy?sslmode=disable
 COMPOSE := docker compose -f infra/docker-compose.yml
@@ -14,8 +14,9 @@ help:
 	@echo "  make ai            - run FastAPI AI service     -> http://localhost:9000"
 	@echo "  make frontend-setup- npm install for frontend"
 	@echo "  make frontend      - run Next.js dev server     -> http://localhost:3000"
-	@echo "  make migrate       - apply DB migrations (up)"
+	@echo "  make migrate-up    - apply all DB migrations"
 	@echo "  make migrate-down  - roll back the last migration"
+	@echo "  make migrate-create name=<n> - scaffold a new migration pair"
 
 infra-up:
 	$(COMPOSE) up -d
@@ -42,8 +43,15 @@ frontend-setup:
 frontend:
 	cd frontend && npm run dev
 
-migrate:
+migrate-up:
 	$(MIGRATE) -path backend/migrations -database "$(DATABASE_URL)" up
+
+# alias kept for convenience
+migrate: migrate-up
 
 migrate-down:
 	$(MIGRATE) -path backend/migrations -database "$(DATABASE_URL)" down 1
+
+migrate-create:
+	@test -n "$(name)" || (echo "Usage: make migrate-create name=<migration_name>"; exit 1)
+	$(MIGRATE) create -ext sql -dir backend/migrations -seq $(name)
