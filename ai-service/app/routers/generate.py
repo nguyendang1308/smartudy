@@ -1,18 +1,41 @@
-from fastapi import APIRouter, Depends
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.config import Settings, get_settings
+from app.lessons import cache
+from app.lessons.generator import LessonGenerationError, generate_lesson
+from app.lessons.models import LessonParams
 from app.llm.gateway import LLMGateway
-from app.schemas import GenerateRequest, GenerateResponse
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
-@router.post("/generate", response_model=GenerateResponse)
-async def generate(
-    req: GenerateRequest,
-    settings: Settings = Depends(get_settings),
-) -> GenerateResponse:
-    """LLM chat completion (STUB — returns a mock reply via the gateway)."""
+@router.post("/generate")
+async def generate(params: LessonParams, settings: Settings = Depends(get_settings)):
+    """Generate a validated TOEIC lesson (reading/listening) via the LLM gateway."""
     gateway = LLMGateway(settings)
-    result = await gateway.generate(req.messages)
-    return GenerateResponse(**result)
+    try:
+        result = await generate_lesson(params, gateway)
+    except LessonGenerationError as exc:
+        logger.error("lesson generation failed: %s", exc)
+        raise HTTPException(
+            status_code=502,
+            detail="Không sinh được bài học hợp lệ từ mô hình (thử lại sau).",
+        ) from exc
+
+    content_hash = result["content_hash"]
+    cached = cache.get(content_hash) is not None
+    if not cached:
+        # Cache slot keyed by content_hash — see lessons/cache.py.
+        # Real persistence: generated_contents.content_hash (UNIQUE) in Postgres.
+        cache.put(content_hash, result["content"])
+
+    return {
+        "content_hash": content_hash,
+        "cached": cached,
+        "provider": result["provider"],
+        "fallback_used": result["fallback_used"],
+        "content": result["content"],
+    }

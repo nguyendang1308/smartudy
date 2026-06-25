@@ -4,14 +4,15 @@ Both the local vLLM server (Qwen2.5-7B-Instruct-AWQ) and Gemini expose an
 OpenAI-compatible `/chat/completions` endpoint, so one client shape works for
 both — only base_url / model / api_key differ.
 
-NOTE (scaffold): this is a STUB. It reads config and sets up the provider
-structure but does NOT call a real model. Replace the body of `generate()`
-with the commented `client.chat.completions.create(...)` call once the model
-server is reachable.
+Requires a reachable model server (set LLM_LOCAL_BASE_URL / GEMINI_BASE_URL).
+For local dev without one, use LLM_PROVIDER=mock (see llm/mock.py).
 """
 
 from app.llm.base import LLMProvider
 from app.schemas import Message
+
+# A little randomness so repeated generations with the same params differ.
+_TEMPERATURE = 0.8
 
 
 class OpenAICompatibleProvider(LLMProvider):
@@ -32,27 +33,21 @@ class OpenAICompatibleProvider(LLMProvider):
         self._client = None
 
     def _get_client(self):
-        # from openai import AsyncOpenAI
-        #
-        # if self._client is None:
-        #     self._client = AsyncOpenAI(
-        #         base_url=self.base_url,
-        #         api_key=self.api_key or "not-needed",  # vLLM ignores the key
-        #         timeout=self.timeout_ms / 1000,
-        #     )
-        # return self._client
-        raise NotImplementedError("LLM client not wired yet (scaffold phase).")
+        from openai import AsyncOpenAI
+
+        if self._client is None:
+            self._client = AsyncOpenAI(
+                base_url=self.base_url,
+                api_key=self.api_key or "not-needed",  # vLLM ignores the key
+                timeout=self.timeout_ms / 1000,
+            )
+        return self._client
 
     async def generate(self, messages: list[Message]) -> str:
-        # --- STUB: no real model call yet ---
-        # Real implementation (once the model server is up):
-        #
-        #   client = self._get_client()
-        #   resp = await client.chat.completions.create(
-        #       model=self.model,
-        #       messages=[m.model_dump() for m in messages],
-        #   )
-        #   return resp.choices[0].message.content
-        #
-        last = messages[-1].content if messages else ""
-        return f"[mock:{self.name}/{self.model}] reply to: {last!r}"
+        client = self._get_client()
+        resp = await client.chat.completions.create(
+            model=self.model,
+            messages=[{"role": m.role, "content": m.content} for m in messages],
+            temperature=_TEMPERATURE,
+        )
+        return resp.choices[0].message.content or ""

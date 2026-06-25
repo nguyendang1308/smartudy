@@ -18,6 +18,10 @@ logger = logging.getLogger(__name__)
 
 
 def _build_provider(kind: str, settings: Settings) -> LLMProvider:
+    if kind == "mock":
+        from app.llm.mock import MockProvider
+
+        return MockProvider()
     if kind == "local":
         return OpenAICompatibleProvider(
             name="local",

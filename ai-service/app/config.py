@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     ai_port: int = 9000
 
     # --- LLM gateway (local-first, fallback Gemini) ---
-    llm_provider: str = "local"  # "local" | "gemini"
+    llm_provider: str = "local"  # "local" | "gemini" | "mock" (local dev, no model server)
     llm_local_base_url: str = "http://localhost:8000/v1"
     llm_local_model: str = "Qwen2.5-7B-Instruct-AWQ"
     llm_fallback_provider: str = "gemini"
