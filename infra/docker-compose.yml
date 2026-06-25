@@ -1,12 +1,20 @@
-# Smartudy — local dev infrastructure
-# Brings up the backing services only: Postgres, Redis, MinIO.
-# The app services (frontend / backend / ai-service) are run by hand during
-# this phase for easier debugging (see commented block at the bottom).
+# Smartudy — full local stack in one command.
+# Backing services (Postgres, Redis, MinIO) + a one-shot DB migrate + the three
+# app services (ai-service, backend, frontend).
 #
-#   docker compose -f infra/docker-compose.yml up -d
-#   docker compose -f infra/docker-compose.yml ps
-#   docker compose -f infra/docker-compose.yml down          # keep volumes
-#   docker compose -f infra/docker-compose.yml down -v       # wipe volumes
+#   # Everything (build images on first run / after code changes):
+#   docker compose -f infra/docker-compose.yml up -d --build
+#   # Open: frontend http://localhost:3000 · backend http://localhost:8080/health
+#
+#   # Backing services only (run BE/FE by hand for debugging):
+#   docker compose -f infra/docker-compose.yml up -d postgres redis minio
+#
+#   docker compose -f infra/docker-compose.yml logs -f backend
+#   docker compose -f infra/docker-compose.yml down            # keep volumes
+#   docker compose -f infra/docker-compose.yml down -v         # wipe volumes
+#
+# Override secrets/provider inline, e.g.:
+#   JWT_SECRET=... LLM_PROVIDER=mock docker compose -f infra/docker-compose.yml up -d --build
 
 name: smartudy
 
@@ -63,39 +71,89 @@ services:
       timeout: 5s
       retries: 10
 
-# ---------------------------------------------------------------------------
-# App services — intentionally NOT enabled in this phase.
-# Run them by hand (npm run dev / go run / uvicorn) while developing.
-# Uncomment + adjust once you want everything inside compose.
-# ---------------------------------------------------------------------------
-#
-#  backend:
-#    build: ../backend
-#    container_name: smartudy-backend
-#    env_file: ../backend/.env
-#    ports:
-#      - "8080:8080"
-#    depends_on:
-#      postgres:
-#        condition: service_healthy
-#      redis:
-#        condition: service_healthy
-#
-#  ai-service:
-#    build: ../ai-service
-#    container_name: smartudy-ai
-#    env_file: ../ai-service/.env
-#    ports:
-#      - "9000:9000"   # NOTE: collides with MinIO API on 9000 — change AI_PORT
-#
-#  frontend:
-#    build: ../frontend
-#    container_name: smartudy-frontend
-#    env_file: ../frontend/.env
-#    ports:
-#      - "3000:3000"
-#    depends_on:
-#      - backend
+  # --- One-shot DB migration: applies backend/migrations then exits. ---
+  migrate:
+    image: migrate/migrate:v4.17.1
+    container_name: smartudy-migrate
+    restart: "no"
+    volumes:
+      - ../backend/migrations:/migrations:ro
+    command:
+      [
+        "-path", "/migrations",
+        "-database", "postgres://smartudy:smartudy@postgres:5432/smartudy?sslmode=disable",
+        "up",
+      ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # --- AI service (FastAPI). Internal-only; backend reaches it at ai-service:9000.
+  # Defaults to the mock LLM provider so the stack works without a model server;
+  # set LLM_PROVIDER=local|gemini (+ LLM_* vars) to use a real one.
+  ai-service:
+    build: ../ai-service
+    container_name: smartudy-ai
+    restart: unless-stopped
+    environment:
+      APP_ENV: development
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+    expose:
+      - "9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- Backend (Go). Waits for migrations + datastores. ---
+  backend:
+    build: ../backend
+    container_name: smartudy-backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: development
+      API_PORT: "8080"
+      WEB_ORIGIN: http://localhost:3000
+      DATABASE_URL: postgres://smartudy:smartudy@postgres:5432/smartudy?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      AI_SERVICE_URL: http://ai-service:9000
+      MAILER: ${MAILER:-console}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-change-me}
+      # SMTP_* (only needed when MAILER=smtp) — pass through from the host env.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-Smartudy <no-reply@smartudy.app>}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- Frontend (Next.js standalone). NEXT_PUBLIC_API_BASE_URL is baked at
+  # build time; the default (http://localhost:8080) is what the browser uses.
+  frontend:
+    build: ../frontend
+    container_name: smartudy-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   pg_data:
