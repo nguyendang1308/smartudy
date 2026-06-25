@@ -111,6 +111,12 @@ services:
     build: ../backend
     container_name: smartudy-backend
     restart: unless-stopped
+    # Secrets + mailer come from backend/.env (MAILER, SMTP_*, JWT_SECRET).
+    # The inline environment below targets the compose network and OVERRIDES
+    # any localhost values in that file (compose: environment > env_file).
+    env_file:
+      - path: ../backend/.env
+        required: false
     environment:
       APP_ENV: development
       API_PORT: "8080"
@@ -118,14 +124,6 @@ services:
       DATABASE_URL: postgres://smartudy:smartudy@postgres:5432/smartudy?sslmode=disable
       REDIS_URL: redis://redis:6379
       AI_SERVICE_URL: http://ai-service:9000
-      MAILER: ${MAILER:-console}
-      JWT_SECRET: ${JWT_SECRET:-dev-insecure-change-me}
-      # SMTP_* (only needed when MAILER=smtp) — pass through from the host env.
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_FROM: ${SMTP_FROM:-Smartudy <no-reply@smartudy.app>}
     ports:
       - "8080:8080"
     depends_on:
