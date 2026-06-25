@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-2.0-flash"
     llm_api_key: str = ""
     llm_timeout_ms: int = 20000
+    # Turn off the local model's reasoning/<think> stream (Qwen3 etc.) so it
+    # emits the answer directly instead of burning the token budget thinking.
+    llm_disable_thinking: bool = True
 
     # --- Audio backends (run on the LLM server) ---
     stt_base_url: str = "http://localhost:9001"

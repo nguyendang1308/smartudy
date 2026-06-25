@@ -23,12 +23,17 @@ class OpenAICompatibleProvider(LLMProvider):
         model: str,
         api_key: str,
         timeout_ms: int,
+        disable_thinking: bool = False,
     ) -> None:
         self.name = name
         self.base_url = base_url
         self.model = model
         self.api_key = api_key
         self.timeout_ms = timeout_ms
+        # Reasoning models (e.g. Qwen3) otherwise spend the whole token budget on
+        # a <think> stream and return empty content. Send the template switch to
+        # turn it off (llama.cpp / vLLM honor chat_template_kwargs).
+        self.disable_thinking = disable_thinking
         # Client is created lazily so importing this module never opens a socket.
         self._client = None
 
@@ -45,9 +50,14 @@ class OpenAICompatibleProvider(LLMProvider):
 
     async def generate(self, messages: list[Message]) -> str:
         client = self._get_client()
+        kwargs = {}
+        if self.disable_thinking:
+            # extra_body is forwarded verbatim to the server's request body.
+            kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
         resp = await client.chat.completions.create(
             model=self.model,
             messages=[{"role": m.role, "content": m.content} for m in messages],
             temperature=_TEMPERATURE,
+            **kwargs,
         )
         return resp.choices[0].message.content or ""

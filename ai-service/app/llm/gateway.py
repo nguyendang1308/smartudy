@@ -29,8 +29,10 @@ def _build_provider(kind: str, settings: Settings) -> LLMProvider:
             model=settings.llm_local_model,
             api_key=settings.llm_api_key,
             timeout_ms=settings.llm_timeout_ms,
+            disable_thinking=settings.llm_disable_thinking,
         )
     if kind == "gemini":
+        # Don't send chat_template_kwargs to Google's API.
         return OpenAICompatibleProvider(
             name="gemini",
             base_url=settings.gemini_base_url,
