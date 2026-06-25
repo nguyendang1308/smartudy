@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -23,10 +24,19 @@ type Question struct {
 	Explanation string   `json:"explanation"`
 }
 
-// lessonContent is the subset of a generated lesson we care about for
-// placement: just the questions (passage/script are ignored here).
+// ScriptLine is one line of a listening dialogue.
+type ScriptLine struct {
+	Speaker string `json:"speaker"`
+	Text    string `json:"text"`
+}
+
+// lessonContent is the subset of a generated lesson we use for placement: the
+// questions plus their source context (reading passage or listening script),
+// so the client can show what each question refers to.
 type lessonContent struct {
-	Questions []Question `json:"questions"`
+	Questions []Question   `json:"questions"`
+	Passage   string       `json:"passage"`
+	Script    []ScriptLine `json:"script"`
 }
 
 // GenerateParams is the POST /generate request body (matches LessonParams).
@@ -49,6 +59,25 @@ type GenerateResult struct {
 
 // Questions returns the generated questions from a result.
 func (r *GenerateResult) Questions() []Question { return r.Content.Questions }
+
+// Context returns the source material the questions refer to: the reading
+// passage, or the listening dialogue rendered as "Speaker: line" rows.
+func (r *GenerateResult) Context() string {
+	if r.Content.Passage != "" {
+		return r.Content.Passage
+	}
+	if len(r.Content.Script) > 0 {
+		var b strings.Builder
+		for _, l := range r.Content.Script {
+			b.WriteString(l.Speaker)
+			b.WriteString(": ")
+			b.WriteString(l.Text)
+			b.WriteString("\n")
+		}
+		return strings.TrimRight(b.String(), "\n")
+	}
+	return ""
+}
 
 // Client calls the ai-service.
 type Client struct {

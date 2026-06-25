@@ -169,6 +169,7 @@ export interface PlacementQuestion {
   skill_id: string;
   prompt: string;
   options: string[];
+  context: string; // reading passage / listening transcript the question is about
 }
 
 export interface PlacementTest {

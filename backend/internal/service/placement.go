@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"golang.org/x/sync/errgroup"
@@ -20,6 +21,9 @@ type storedQuestion struct {
 	Prompt      string   `json:"prompt"`
 	Options     []string `json:"options"`
 	AnswerIndex int      `json:"answer_index"`
+	// Context is the reading passage / listening transcript the question refers
+	// to (shared across the questions generated together).
+	Context string `json:"context"`
 }
 
 type placementPayload struct {
@@ -34,6 +38,7 @@ type ClientQuestion struct {
 	SkillID string   `json:"skill_id"`
 	Prompt  string   `json:"prompt"`
 	Options []string `json:"options"`
+	Context string   `json:"context"` // passage / transcript the question is about
 }
 
 // PlacementTest is the GenerateTest result.
@@ -114,7 +119,7 @@ func (s *PlacementService) GenerateTest(
 		var stored []storedQuestion
 		for _, sk := range skills {
 			for n, q := range fallbackQuestions(sk.Code, questionsPerSkill) {
-				stored = append(stored, newStored(sk, n, q))
+				stored = append(stored, newStored(sk, n, q, ""))
 			}
 		}
 		return s.persist(ctx, userID, bandLevelCode, levelRange, stored, true)
@@ -135,18 +140,24 @@ func (s *PlacementService) GenerateTest(
 		}
 	}
 
-	// Run jobs with bounded concurrency; results indexed by job order.
-	results := make([][]aiservice.Question, len(jobs))
+	// Run jobs with bounded concurrency; results indexed by job order. Each job
+	// yields its questions and the shared context (passage/transcript) they came
+	// from.
+	type batchResult struct {
+		questions []aiservice.Question
+		context   string
+	}
+	results := make([]batchResult, len(jobs))
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(s.concurrency)
 	for i := range jobs {
 		i, jb := i, jobs[i]
 		g.Go(func() error {
-			qs, err := s.oneBatch(gctx, certCode, jb.skill.Code, levelRange, jb.n, jb.seed, jb.topic)
+			qs, qctx, err := s.oneBatch(gctx, certCode, jb.skill.Code, levelRange, jb.n, jb.seed, jb.topic)
 			if err != nil {
 				return err
 			}
-			results[i] = qs
+			results[i] = batchResult{questions: qs, context: qctx}
 			return nil
 		})
 	}
@@ -155,24 +166,30 @@ func (s *PlacementService) GenerateTest(
 	}
 
 	// Reassemble per skill (job order preserved), trim to target, number ids.
-	bySkill := make([][]aiservice.Question, len(skills))
+	type qWithCtx struct {
+		q   aiservice.Question
+		ctx string
+	}
+	bySkill := make([][]qWithCtx, len(skills))
 	for i, jb := range jobs {
-		bySkill[jb.skillIdx] = append(bySkill[jb.skillIdx], results[i]...)
+		for _, q := range results[i].questions {
+			bySkill[jb.skillIdx] = append(bySkill[jb.skillIdx], qWithCtx{q: q, ctx: results[i].context})
+		}
 	}
 	var stored []storedQuestion
 	for si, sk := range skills {
-		qs := bySkill[si]
-		if len(qs) > questionsPerSkill {
-			qs = qs[:questionsPerSkill]
+		items := bySkill[si]
+		if len(items) > questionsPerSkill {
+			items = items[:questionsPerSkill]
 		}
-		for n, q := range qs {
-			stored = append(stored, newStored(sk, n, q))
+		for n, it := range items {
+			stored = append(stored, newStored(sk, n, it.q, it.ctx))
 		}
 	}
 	return s.persist(ctx, userID, bandLevelCode, levelRange, stored, false)
 }
 
-func newStored(sk store.Skill, n int, q aiservice.Question) storedQuestion {
+func newStored(sk store.Skill, n int, q aiservice.Question, context string) storedQuestion {
 	return storedQuestion{
 		ID:          fmt.Sprintf("%s-%d", sk.Code, n+1),
 		SkillID:     sk.ID,
@@ -180,11 +197,13 @@ func newStored(sk store.Skill, n int, q aiservice.Question) storedQuestion {
 		Prompt:      q.Prompt,
 		Options:     q.Options,
 		AnswerIndex: q.AnswerIndex,
+		Context:     context,
 	}
 }
 
 // oneBatch makes a single /generate call (one retry, then give up -> 502).
-func (s *PlacementService) oneBatch(ctx context.Context, certCode, skillCode, levelRange string, n, seed int, topic string) ([]aiservice.Question, error) {
+// Returns the questions plus their shared source context.
+func (s *PlacementService) oneBatch(ctx context.Context, certCode, skillCode, levelRange string, n, seed int, topic string) ([]aiservice.Question, string, error) {
 	sd := seed
 	params := aiservice.GenerateParams{
 		Cert: certCode, Skill: skillCode, LevelRange: levelRange,
@@ -193,10 +212,10 @@ func (s *PlacementService) oneBatch(ctx context.Context, certCode, skillCode, le
 	res, err := s.ai.Generate(ctx, params)
 	if err != nil {
 		if res, err = s.ai.Generate(ctx, params); err != nil {
-			return nil, err
+			return nil, "", err
 		}
 	}
-	return res.Questions(), nil
+	return res.Questions(), res.Context(), nil
 }
 
 // persist stores the test payload (with answers) and returns the answer-free view.
@@ -210,11 +229,37 @@ func (s *PlacementService) persist(ctx context.Context, userID, bandLevelCode, l
 	if err != nil {
 		return nil, err
 	}
+	return &PlacementTest{TestID: testID, Questions: clientQuestions(stored), FallbackUsed: fallbackUsed}, nil
+}
+
+// clientQuestions strips the answers, keeping the context the question refers to.
+func clientQuestions(stored []storedQuestion) []ClientQuestion {
 	client := make([]ClientQuestion, len(stored))
 	for i, q := range stored {
-		client[i] = ClientQuestion{ID: q.ID, SkillID: q.SkillID, Prompt: q.Prompt, Options: q.Options}
+		client[i] = ClientQuestion{ID: q.ID, SkillID: q.SkillID, Prompt: q.Prompt, Options: q.Options, Context: q.Context}
 	}
-	return &PlacementTest{TestID: testID, Questions: client, FallbackUsed: fallbackUsed}, nil
+	return client
+}
+
+// ExistingTest returns the user's latest un-submitted test if it matches the
+// expected band (so re-entering the step doesn't spam the LLM). Returns nil
+// when there is none or the band changed (caller should generate a fresh one).
+func (s *PlacementService) ExistingTest(ctx context.Context, userID, bandLevelCode string) (*PlacementTest, error) {
+	row, err := s.placement.LatestUnsubmitted(ctx, userID)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var payload placementPayload
+	if err := json.Unmarshal(row.Payload, &payload); err != nil {
+		return nil, nil // corrupt -> regenerate
+	}
+	if payload.BandLevelCode != bandLevelCode {
+		return nil, nil // self-assessment changed -> regenerate
+	}
+	return &PlacementTest{TestID: row.ID, Questions: clientQuestions(payload.Questions), FallbackUsed: false}, nil
 }
 
 // gradeAnswers counts correct answers against the stored questions. total is

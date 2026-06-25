@@ -497,6 +497,14 @@ export function OnboardingFlow() {
                 <div style={{ height: 8, borderRadius: 999, background: "rgba(255,255,255,.08)", overflow: "hidden", marginBottom: 22 }}>
                   <div style={{ height: "100%", width: `${((qIndex + (answered ? 1 : 0)) / Math.max(1, questions.length)) * 100}%`, borderRadius: 999, background: "var(--neon)", transition: "width .35s" }} />
                 </div>
+                {q?.context && (
+                  <div style={{ border: "1px solid var(--border)", borderRadius: 14, background: "var(--surface)", padding: "14px 16px", marginBottom: 18, maxHeight: 220, overflowY: "auto" }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--accent)", marginBottom: 8 }}>
+                      {q.skill_id === skillIdByCode["listening"] ? "🎧 Đoạn hội thoại" : "📖 Đoạn đọc"}
+                    </div>
+                    <div style={{ fontSize: 14.5, lineHeight: 1.6, color: "var(--text-muted)", whiteSpace: "pre-wrap" }}>{q.context}</div>
+                  </div>
+                )}
                 <h1 style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 21, color: "#fff", lineHeight: 1.4, margin: "0 0 20px" }}>{q?.prompt}</h1>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {q?.options.map((txt, idx) => {

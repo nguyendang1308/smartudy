@@ -47,6 +47,24 @@ func (s *PlacementStore) Get(ctx context.Context, id, userID string) (*Placement
 	return &r, nil
 }
 
+// LatestUnsubmitted returns the user's most recent placement test that hasn't
+// been graded yet (result_band IS NULL), or ErrNotFound if none.
+func (s *PlacementStore) LatestUnsubmitted(ctx context.Context, userID string) (*PlacementRow, error) {
+	var r PlacementRow
+	err := s.db.QueryRow(ctx,
+		`SELECT id, user_id, payload, result_band FROM placement_tests
+		 WHERE user_id = $1 AND result_band IS NULL
+		 ORDER BY created_at DESC LIMIT 1`, userID).
+		Scan(&r.ID, &r.UserID, &r.Payload, &r.ResultBand)
+	if err == pgx.ErrNoRows {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &r, nil
+}
+
 // SetResult records the graded band + score.
 func (s *PlacementStore) SetResult(ctx context.Context, id, resultBand string, score float64) error {
 	tag, err := s.db.Exec(ctx,

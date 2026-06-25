@@ -265,6 +265,14 @@ func (s *OnboardingService) GeneratePlacement(ctx context.Context, userID string
 	}
 	levelRange := fmt.Sprintf("%d-%d", band.MinScore, band.MaxScore)
 
+	// Reuse an un-submitted test for the same band instead of regenerating
+	// (avoids spamming the LLM when the user re-enters the step).
+	if existing, err := s.placement.ExistingTest(ctx, userID, plan.LevelCode); err != nil {
+		return nil, err
+	} else if existing != nil {
+		return existing, nil
+	}
+
 	skills, err := s.chosenSkills(ctx, userID)
 	if err != nil {
 		return nil, err
