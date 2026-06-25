@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PIX } from "@/lib/sprites";
+import { ApiError, resendOtp, saveSession, verifyOtp } from "@/lib/api";
 
 type Status = "idle" | "loading" | "error" | "expired" | "success";
 
-const COOLDOWN_SECONDS = 45;
-// Scaffold: simulated verification. Replace with a real backend OTP check.
-const DEMO_CODE = "482915";
+// Matches the backend OTP_RESEND_COOLDOWN (60s).
+const COOLDOWN_SECONDS = 60;
 
 function LunaSprite() {
   const { map, pal } = PIX.luna;
@@ -42,11 +42,11 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
   const router = useRouter();
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [status, setStatus] = useState<Status>("idle");
+  const [errMsg, setErrMsg] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [confetti] = useState<Confetto[]>(makeConfetti);
 
   const inputs = useRef<Array<HTMLInputElement | null>>([null, null, null, null, null, null]);
-  const loadingTimer = useRef<ReturnType<typeof setTimeout>>();
   const successTimer = useRef<ReturnType<typeof setTimeout>>();
 
   const loading = status === "loading";
@@ -77,16 +77,31 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
     return () => clearTimeout(successTimer.current);
   }, [status, router]);
 
-  useEffect(() => () => { clearTimeout(loadingTimer.current); clearTimeout(successTimer.current); }, []);
+  useEffect(() => () => clearTimeout(successTimer.current), []);
 
-  const submit = (code: string) => {
+  const submit = async (code: string) => {
     if (status === "loading" || code.length < 6) return;
     setStatus("loading");
-    clearTimeout(loadingTimer.current);
-    loadingTimer.current = setTimeout(() => {
-      if (code === DEMO_CODE) setStatus("success");
-      else { setStatus("error"); focusBox(5); }
-    }, 1500);
+    setErrMsg("");
+    try {
+      const res = await verifyOtp({ email, code });
+      saveSession(res.token, res.user);
+      setStatus("success");
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "code_expired") {
+        setStatus("expired");
+      } else if (err instanceof ApiError && err.code === "too_many_attempts") {
+        setStatus("error");
+        setErrMsg("Bạn đã nhập sai quá nhiều lần. Hãy gửi lại mã mới.");
+      } else if (err instanceof ApiError && err.code === "no_active_code") {
+        setStatus("expired");
+        setErrMsg("Không có mã hợp lệ. Hãy gửi lại mã mới.");
+      } else {
+        setStatus("error");
+        setErrMsg(err instanceof ApiError ? err.message : "Mã không đúng. Thử lại nhé.");
+      }
+      focusBox(5);
+    }
   };
 
   const handleInput = (i: number, raw: string) => {
@@ -126,12 +141,24 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
     if (nums.length === 6) submit(nums);
   };
 
-  const resend = () => {
-    clearTimeout(loadingTimer.current);
+  const resend = async () => {
+    if (cooldown > 0) return;
     setDigits(["", "", "", "", "", ""]);
     setStatus("idle");
+    setErrMsg("");
     setCooldown(COOLDOWN_SECONDS);
     setTimeout(() => focusBox(0), 0);
+    try {
+      await resendOtp({ email });
+    } catch (err) {
+      if (err instanceof ApiError && err.retryAfter > 0) {
+        setCooldown(err.retryAfter); // server says wait longer
+      } else if (err instanceof ApiError && err.code === "resend_limit") {
+        setErrMsg("Bạn đã yêu cầu mã quá nhiều lần. Vui lòng thử lại sau.");
+      } else if (err instanceof ApiError) {
+        setErrMsg(err.message);
+      }
+    }
   };
 
   const lunaLine = isSuccess
@@ -142,7 +169,7 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
         ? "Mã cũ hết hạn rồi, lấy mã mới nha 🌙"
         : "Kiểm tra hộp thư giúp mình nha 🌙";
 
-  const message = status === "error" ? "Mã không đúng. Thử lại nhé." : status === "expired" ? "Mã đã hết hạn, gửi lại mã mới nhé." : "";
+  const message = errMsg || (status === "error" ? "Mã không đúng. Thử lại nhé." : status === "expired" ? "Mã đã hết hạn, gửi lại mã mới nhé." : "");
   const mm = Math.floor(cooldown / 60);
   const ss = cooldown % 60;
   const cooldownLabel = `${mm}:${ss < 10 ? "0" : ""}${ss}`;

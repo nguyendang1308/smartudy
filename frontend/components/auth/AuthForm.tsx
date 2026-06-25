@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ApiError, login as apiLogin, register as apiRegister, saveSession } from "@/lib/api";
 
 type Mode = "login" | "register";
 type Errors = { name?: string; email?: string; password?: string };
@@ -20,23 +22,25 @@ function FieldError({ message }: { message?: string }) {
 }
 
 export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>(startMode);
   const [showPw, setShowPw] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   const isLogin = mode === "login";
+  // Backend requires >= 8 chars for new accounts; logins stay lenient.
+  const minPw = isLogin ? 6 : 8;
 
   function switchTo(next: Mode) {
     setMode(next);
     setErrors({});
+    setFormError("");
     setDone(false);
   }
 
@@ -48,6 +52,7 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
         delete next[key];
         return next;
       });
+      setFormError("");
       setDone(false);
     };
   }
@@ -58,11 +63,11 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
     if (!email.trim()) er.email = "Bạn chưa nhập email";
     else if (!EMAIL_RE.test(email)) er.email = "Email chưa hợp lệ — kiểm tra lại nhé";
     if (!password) er.password = "Bạn chưa nhập mật khẩu";
-    else if (password.length < 6) er.password = "Mật khẩu cần ít nhất 6 ký tự";
+    else if (password.length < minPw) er.password = `Mật khẩu cần ít nhất ${minPw} ký tự`;
     return er;
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (loading) return;
     const er = validate();
@@ -71,14 +76,41 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
       return;
     }
     setErrors({});
+    setFormError("");
     setLoading(true);
-    clearTimeout(timer.current);
-    // Scaffold: simulate the auth request. Wire to the backend (/auth endpoints)
-    // once they exist; on success, redirect into the app.
-    timer.current = setTimeout(() => {
+    const normEmail = email.trim();
+    try {
+      if (isLogin) {
+        const res = await apiLogin({ email: normEmail, password });
+        saveSession(res.token, res.user);
+        setDone(true);
+        router.push("/home");
+      } else {
+        await apiRegister({ email: normEmail, password, name: name.trim() });
+        setDone(true);
+        router.push(`/verify?email=${encodeURIComponent(normEmail)}`);
+      }
+    } catch (err) {
       setLoading(false);
-      setDone(true);
-    }, 1700);
+      if (err instanceof ApiError) {
+        // Unverified login → continue to OTP screen rather than show an error.
+        if (err.needVerify) {
+          router.push(`/verify?email=${encodeURIComponent(normEmail)}`);
+          return;
+        }
+        if (err.code === "email_taken") {
+          setErrors({ email: "Email này đã được đăng ký. Hãy đăng nhập nhé." });
+          return;
+        }
+        if (err.code === "invalid_input") {
+          setErrors({ password: `Mật khẩu cần ít nhất ${minPw} ký tự.` });
+          return;
+        }
+        setFormError(err.message);
+        return;
+      }
+      setFormError("Đã có lỗi xảy ra, vui lòng thử lại.");
+    }
   }
 
   return (
@@ -109,7 +141,16 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
           role="status"
           style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(52,214,160,.12)", border: "1px solid rgba(52,214,160,.4)", color: "var(--success)", borderRadius: 12, padding: "12px 14px", marginBottom: 18, fontSize: 14, fontWeight: 600, animation: "sd-fadein .3s ease-out" }}
         >
-          <span style={{ fontSize: 16 }}>✓</span> Tuyệt vời! Đang đưa bạn vào lớp…
+          <span style={{ fontSize: 16 }}>✓</span> {isLogin ? "Tuyệt vời! Đang đưa bạn vào lớp…" : "Đã gửi mã xác thực — đang chuyển trang…"}
+        </div>
+      )}
+
+      {formError && (
+        <div
+          role="alert"
+          style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(255,107,110,.10)", border: "1px solid rgba(255,107,110,.4)", color: "var(--error)", borderRadius: 12, padding: "12px 14px", marginBottom: 18, fontSize: 14, fontWeight: 600, animation: "sd-fadein .3s ease-out" }}
+        >
+          <span aria-hidden="true">⚠</span> {formError}
         </div>
       )}
 
@@ -165,7 +206,7 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
               type={showPw ? "text" : "password"}
               value={password}
               onChange={handleField(setPassword, "password")}
-              placeholder="Ít nhất 6 ký tự"
+              placeholder={isLogin ? "Mật khẩu của bạn" : "Ít nhất 8 ký tự"}
               autoComplete={isLogin ? "current-password" : "new-password"}
               className={`sd-auth-input has-toggle${errors.password ? " is-error" : ""}`}
             />

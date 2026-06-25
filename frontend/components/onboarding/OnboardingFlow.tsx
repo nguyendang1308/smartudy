@@ -181,8 +181,8 @@ export function OnboardingFlow() {
 
   const onCta = () => {
     if (step === 6) {
-      // Onboarding finished → enter the app.
-      router.push("/");
+      // Onboarding finished → enter the app (home journey map).
+      router.push("/home");
       return;
     }
     goStep(step + 1);
