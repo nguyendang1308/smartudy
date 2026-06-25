@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     # Turn off the local model's reasoning/<think> stream (Qwen3 etc.) so it
     # emits the answer directly instead of burning the token budget thinking.
     llm_disable_thinking: bool = True
+    # Constrain the local model to valid JSON (response_format) to avoid
+    # malformed-JSON parse errors.
+    llm_force_json: bool = True
 
     # --- Audio backends (run on the LLM server) ---
     stt_base_url: str = "http://localhost:9001"

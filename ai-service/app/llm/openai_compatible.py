@@ -24,6 +24,7 @@ class OpenAICompatibleProvider(LLMProvider):
         api_key: str,
         timeout_ms: int,
         disable_thinking: bool = False,
+        force_json: bool = False,
     ) -> None:
         self.name = name
         self.base_url = base_url
@@ -34,6 +35,10 @@ class OpenAICompatibleProvider(LLMProvider):
         # a <think> stream and return empty content. Send the template switch to
         # turn it off (llama.cpp / vLLM honor chat_template_kwargs).
         self.disable_thinking = disable_thinking
+        # Constrain decoding to syntactically valid JSON (llama.cpp / vLLM build a
+        # grammar from response_format) so we never get trailing-comma / truncated
+        # parse errors.
+        self.force_json = force_json
         # Client is created lazily so importing this module never opens a socket.
         self._client = None
 
@@ -54,6 +59,8 @@ class OpenAICompatibleProvider(LLMProvider):
         if self.disable_thinking:
             # extra_body is forwarded verbatim to the server's request body.
             kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
+        if self.force_json:
+            kwargs["response_format"] = {"type": "json_object"}
         resp = await client.chat.completions.create(
             model=self.model,
             messages=[{"role": m.role, "content": m.content} for m in messages],

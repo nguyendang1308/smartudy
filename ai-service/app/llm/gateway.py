@@ -30,6 +30,7 @@ def _build_provider(kind: str, settings: Settings) -> LLMProvider:
             api_key=settings.llm_api_key,
             timeout_ms=settings.llm_timeout_ms,
             disable_thinking=settings.llm_disable_thinking,
+            force_json=settings.llm_force_json,
         )
     if kind == "gemini":
         # Don't send chat_template_kwargs to Google's API.
