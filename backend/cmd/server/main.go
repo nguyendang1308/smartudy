@@ -127,11 +127,15 @@ func main() {
 
 	addr := ":" + cfg.APIPort
 	srv := &http.Server{
-		Addr:         addr,
-		Handler:      r,
-		ReadTimeout:  15 * time.Second,
-		WriteTimeout: 15 * time.Second,
-		IdleTimeout:  60 * time.Second,
+		Addr:    addr,
+		Handler: r,
+		// ReadHeaderTimeout guards against slow-header attacks without capping
+		// slow handlers. WriteTimeout must exceed the slowest endpoint: the
+		// LLM-backed placement test legitimately runs tens of seconds.
+		ReadHeaderTimeout: 15 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      120 * time.Second,
+		IdleTimeout:       120 * time.Second,
 	}
 
 	go func() {
