@@ -252,3 +252,16 @@ footer{border-top:1px solid var(--border);padding:var(--sp-16) 0 var(--sp-10);ma
 @keyframes ob-pop{0%{transform:scale(.86)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
 @keyframes ob-fall{0%{transform:translateY(-30px) rotate(0);opacity:1}100%{transform:translateY(520px) rotate(560deg);opacity:0}}
 @keyframes ob-eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+
+/* =========================================================================
+   Verify OTP (/verify) — ported from Smartudy Verify OTP.dc.html.
+   Namespaced otp-* (design reused sd-bob/sd-pop/sd-fall with different values).
+   Disabled automatically by the prefers-reduced-motion rule above.
+   ========================================================================= */
+@keyframes otp-spin{to{transform:rotate(360deg)}}
+@keyframes otp-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes otp-pop{0%{transform:scale(.86)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes otp-fall{0%{transform:translateY(-30px) rotate(0)}100%{transform:translateY(420px) rotate(560deg)}}
+@keyframes otp-ring{0%{box-shadow:0 0 0 0 rgba(52,214,160,.5)}100%{box-shadow:0 0 0 22px rgba(52,214,160,0)}}
+.otp-cta:hover{filter:brightness(1.06)}
+.otp-cta:active{transform:translateY(6px);box-shadow:0 7px 22px rgba(255,98,56,.2)}
