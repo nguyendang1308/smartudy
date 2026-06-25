@@ -53,14 +53,21 @@ class OpenAICompatibleProvider(LLMProvider):
             )
         return self._client
 
-    async def generate(self, messages: list[Message]) -> str:
+    async def generate(self, messages: list[Message], response_schema: dict | None = None) -> str:
         client = self._get_client()
         kwargs = {}
         if self.disable_thinking:
             # extra_body is forwarded verbatim to the server's request body.
             kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
         if self.force_json:
-            kwargs["response_format"] = {"type": "json_object"}
+            if response_schema is not None:
+                # Constrain to the exact schema (correct fields + valid syntax).
+                kwargs["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {"name": "lesson", "strict": True, "schema": response_schema},
+                }
+            else:
+                kwargs["response_format"] = {"type": "json_object"}
         resp = await client.chat.completions.create(
             model=self.model,
             messages=[{"role": m.role, "content": m.content} for m in messages],

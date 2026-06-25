@@ -52,7 +52,9 @@ async def generate_lesson(params: LessonParams, gateway, max_retries: int = MAX_
         attempt_params = params.model_copy(update={"seed": base_seed + attempt})
         messages = build_lesson_prompt(attempt_params)
         try:
-            result = await gateway.generate(messages)
+            # Pass the lesson's JSON Schema so the model is constrained to the
+            # exact structure (correct fields + valid JSON), not just any JSON.
+            result = await gateway.generate(messages, model_cls.model_json_schema())
             data = _extract_json(result["content"])
             lesson = model_cls.model_validate(data)
         except Exception as exc:  # noqa: BLE001 — provider/timeout/json/validation all retry

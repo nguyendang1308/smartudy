@@ -13,6 +13,10 @@ class LLMProvider(ABC):
     name: str
 
     @abstractmethod
-    async def generate(self, messages: list[Message]) -> str:
-        """Return the assistant reply text for the given chat messages."""
+    async def generate(self, messages: list[Message], response_schema: dict | None = None) -> str:
+        """Return the assistant reply text for the given chat messages.
+
+        response_schema, when provided, is a JSON Schema the output must conform
+        to (grammar-constrained / structured decoding).
+        """
         raise NotImplementedError

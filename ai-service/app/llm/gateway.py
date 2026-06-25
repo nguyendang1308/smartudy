@@ -53,14 +53,14 @@ class LLMGateway:
         if settings.llm_provider == "local" and settings.llm_fallback_provider:
             self.fallback = _build_provider(settings.llm_fallback_provider, settings)
 
-    async def generate(self, messages: list[Message]) -> dict:
+    async def generate(self, messages: list[Message], response_schema: dict | None = None) -> dict:
         """Try primary; on failure/timeout, transparently fall back to Gemini."""
         try:
-            text = await self.primary.generate(messages)
+            text = await self.primary.generate(messages, response_schema)
             return {"provider": self.primary.name, "fallback_used": False, "content": text}
         except Exception as exc:  # noqa: BLE001 — gateway degrades gracefully
             logger.warning("primary provider %s failed: %s", self.primary.name, exc)
             if self.fallback is None:
                 raise
-            text = await self.fallback.generate(messages)
+            text = await self.fallback.generate(messages, response_schema)
             return {"provider": self.fallback.name, "fallback_used": True, "content": text}

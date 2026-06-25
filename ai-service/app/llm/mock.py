@@ -43,7 +43,7 @@ def _questions(n: int, seed: str) -> list[dict]:
 class MockProvider(LLMProvider):
     name = "mock"
 
-    async def generate(self, messages: list[Message]) -> str:
+    async def generate(self, messages: list[Message], response_schema: dict | None = None) -> str:
         text = "\n".join(m.content for m in messages)
         skill = _grab(text, "skill", "reading")
         level = _grab(text, "level_range", "455-600")
