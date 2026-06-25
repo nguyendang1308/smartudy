@@ -89,15 +89,21 @@ services:
         condition: service_healthy
 
   # --- AI service (FastAPI). Internal-only; backend reaches it at ai-service:9000.
-  # Defaults to the mock LLM provider so the stack works without a model server;
-  # set LLM_PROVIDER=local|gemini (+ LLM_* vars) to use a real one.
+  # LLM config comes from ai-service/.env (LLM_PROVIDER, LLM_LOCAL_*, GEMINI_*,
+  # LLM_API_KEY, ...). With no .env the code defaults to provider "local" at
+  # localhost:8000 — set LLM_PROVIDER=mock in ai-service/.env to run without a
+  # model server. To reach a model server on the host, use host.docker.internal.
   ai-service:
     build: ../ai-service
     container_name: smartudy-ai
     restart: unless-stopped
+    env_file:
+      - path: ../ai-service/.env
+        required: false
     environment:
       APP_ENV: development
-      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     expose:
       - "9000"
     healthcheck:
