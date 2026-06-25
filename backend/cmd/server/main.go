@@ -71,6 +71,14 @@ func main() {
 	onboardingSvc := service.NewOnboardingService(profileStore, refStore, journeyStore, placementSvc)
 	onboardingHandler := handler.NewOnboardingHandler(onboardingSvc)
 
+	// Home / journey wiring
+	statsStore := store.NewStatsStore(pg)
+	questStore := store.NewQuestStore(pg)
+	questsSvc := service.NewQuestsService(questStore, time.Now)
+	journeySvc := service.NewJourneyService(profileStore, journeyStore, refStore)
+	homeSvc := service.NewHomeService(profileStore, refStore, statsStore, questsSvc, journeySvc, time.Now)
+	homeHandler := handler.NewHomeHandler(homeSvc, journeySvc)
+
 	log.Printf("mailer: %s | ai-service: %s", cfg.Mailer, cfg.AIServiceURL)
 
 	// --- Router ---
@@ -107,6 +115,14 @@ func main() {
 		or.Post("/skip-test", onboardingHandler.SkipTest)
 		or.Post("/companion", onboardingHandler.SetCompanion)
 		or.Post("/complete", onboardingHandler.Complete)
+	})
+
+	// --- Home / journey routes (all require a valid JWT) ---
+	r.Group(func(pr chi.Router) {
+		pr.Use(middleware.RequireAuth(jwtSvc))
+		pr.Get("/home", homeHandler.Home)
+		pr.Get("/journey", homeHandler.Journey)
+		pr.Get("/quests/today", homeHandler.QuestsToday)
 	})
 
 	addr := ":" + cfg.APIPort

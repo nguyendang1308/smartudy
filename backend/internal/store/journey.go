@@ -125,6 +125,38 @@ func (s *JourneyStore) CreateJourney(ctx context.Context, certID string, units [
 	return tx.Commit(ctx)
 }
 
+// NodeProgress is a user's progress on one node.
+type NodeProgress struct {
+	Status string
+	Stars  *int
+}
+
+// UserProgress returns the user's progress keyed by node id (all nodes the
+// user has a progress row for).
+func (s *JourneyStore) UserProgress(ctx context.Context, userID string) (map[string]NodeProgress, error) {
+	rows, err := s.db.Query(ctx,
+		`SELECT node_id, status, stars FROM user_node_progress WHERE user_id = $1`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[string]NodeProgress)
+	for rows.Next() {
+		var nodeID string
+		var p NodeProgress
+		var stars *int16
+		if err := rows.Scan(&nodeID, &p.Status, &stars); err != nil {
+			return nil, err
+		}
+		if stars != nil {
+			v := int(*stars)
+			p.Stars = &v
+		}
+		out[nodeID] = p
+	}
+	return out, rows.Err()
+}
+
 // InitUserProgress seeds user_node_progress for the given ordered node ids:
 // activeNodeID becomes 'active', the rest 'locked'. Idempotent — existing rows
 // are left untouched (so re-running onboarding won't reset real progress).
