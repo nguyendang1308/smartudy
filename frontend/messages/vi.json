@@ -1,0 +1,684 @@
+{
+  "common": {
+    "appName": "Smartudy",
+    "or": "hoặc",
+    "continueWithGoogle": "Tiếp tục với Google",
+    "genericError": "Đã có lỗi xảy ra, vui lòng thử lại.",
+    "back": "Quay lại",
+    "language": "Ngôn ngữ",
+    "backHome": "Về trang chủ",
+    "close": "Đóng"
+  },
+  "nav": {
+    "howItWorks": "Cách hoạt động",
+    "features": "Tính năng",
+    "characters": "Nhân vật",
+    "faq": "Hỏi đáp",
+    "login": "Đăng nhập",
+    "getStarted": "Bắt đầu"
+  },
+  "auth": {
+    "tabLogin": "Đăng nhập",
+    "tabRegister": "Đăng ký",
+    "titleLogin": "Chào mừng trở lại 👋",
+    "titleRegister": "Tạo tài khoản miễn phí",
+    "subtitleLogin": "Đăng nhập để tiếp tục học cùng Luna.",
+    "subtitleRegister": "Bắt đầu hành trình TOEIC của bạn cùng Luna.",
+    "successLogin": "Tuyệt vời! Đang đưa bạn vào lớp…",
+    "successRegister": "Đã gửi mã xác thực — đang chuyển trang…",
+    "nameLabel": "Tên của bạn",
+    "namePlaceholder": "Ví dụ: Minh Anh",
+    "emailLabel": "Email",
+    "emailPlaceholder": "ban@email.com",
+    "passwordLabel": "Mật khẩu",
+    "forgotPassword": "Quên mật khẩu?",
+    "passwordPlaceholderLogin": "Mật khẩu của bạn",
+    "passwordPlaceholderRegister": "Ít nhất 8 ký tự",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu",
+    "submitLogin": "Đăng nhập",
+    "submitRegister": "Tạo tài khoản",
+    "submittingLogin": "Đang đăng nhập…",
+    "submittingRegister": "Đang tạo tài khoản…",
+    "terms": "Bằng việc tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> & <privacy>Chính sách bảo mật</privacy> của Smartudy.",
+    "switchPromptLogin": "Chưa có tài khoản?",
+    "switchPromptRegister": "Đã có tài khoản?",
+    "switchActionLogin": "Đăng ký miễn phí",
+    "switchActionRegister": "Đăng nhập",
+    "errNameRequired": "Cho mình biết tên bạn nhé",
+    "errEmailRequired": "Bạn chưa nhập email",
+    "errEmailInvalid": "Email chưa hợp lệ — kiểm tra lại nhé",
+    "errPasswordRequired": "Bạn chưa nhập mật khẩu",
+    "errPasswordMin": "Mật khẩu cần ít nhất {min} ký tự.",
+    "errEmailTaken": "Email này đã được đăng ký. Hãy đăng nhập nhé."
+  },
+  "otp": {
+    "lunaSuccess": "Tuyệt vời, gặp lại bạn ở lớp nhé! 🌙",
+    "lunaError": "Thử lại nhẹ nhàng thôi, mình tin bạn 🌙",
+    "lunaExpired": "Mã cũ hết hạn rồi, lấy mã mới nha 🌙",
+    "lunaIdle": "Kiểm tra hộp thư giúp mình nha 🌙",
+    "successTitle": "Xác nhận thành công! 🎉",
+    "successBody": "Email đã được xác nhận. Đang đưa bạn tới phần cá nhân hóa lộ trình…",
+    "continue": "Tiếp tục",
+    "title": "Xác nhận email của bạn",
+    "sentTo": "Smartudy đã gửi mã 6 số tới <strong>{email}</strong>. Nhập mã để hoàn tất đăng ký.",
+    "changeEmail": "Đổi email",
+    "digitsGroupLabel": "Mã xác nhận 6 số",
+    "digitLabel": "Số thứ {n}",
+    "verify": "Xác nhận",
+    "verifying": "Đang kiểm tra…",
+    "noCodePrompt": "Chưa nhận được mã? ",
+    "resend": "Gửi lại",
+    "resendIn": "Gửi lại sau {time}",
+    "errWrong": "Mã không đúng. Thử lại nhé.",
+    "errExpired": "Mã đã hết hạn, gửi lại mã mới nhé.",
+    "errTooMany": "Bạn đã nhập sai quá nhiều lần. Hãy gửi lại mã mới.",
+    "errNoActive": "Không có mã hợp lệ. Hãy gửi lại mã mới.",
+    "errResendLimit": "Bạn đã yêu cầu mã quá nhiều lần. Vui lòng thử lại sau."
+  },
+  "landing": {
+    "hero": {
+      "eyebrow": "Luyện thi TOEIC cùng AI",
+      "title": "Biến việc luyện thi thành <neon>cuộc chơi</neon> mỗi ngày.",
+      "tag": "HỌC NHƯ CHƠI GAME",
+      "lead": "Smartudy tạo lộ trình TOEIC bằng AI — bài học không trùng, có nhân vật AI luyện Nghe & Nói cùng bạn, gom XP và giữ streak để tiến mỗi ngày.",
+      "ctaPrimary": "Bắt đầu miễn phí",
+      "ctaSecondary": "Xem cách hoạt động",
+      "trust1": "Miễn phí để bắt đầu",
+      "trust2": "Không cần thẻ",
+      "trust3": "~5 phút mỗi ngày",
+      "lunaAlt": "Luna — nhân vật AI pixel",
+      "speechLine1": "Chào bạn! Mình là <b>Luna</b> 🌙",
+      "speechLine2": "Vào trận tiếp nha!"
+    },
+    "how": {
+      "eyebrow": "Bắt đầu trong 3 bước",
+      "title": "Đi từ đâu cũng được, AI lo phần còn lại",
+      "subtitle": "Không cần biết mình đang ở đâu — Smartudy xếp đúng điểm xuất phát cho bạn.",
+      "step1Title": "Đánh giá trình độ",
+      "step1Desc": "Làm một bài đánh giá nhanh để AI định vị bạn trên thang điểm TOEIC.",
+      "step2Title": "Chọn bạn đồng hành",
+      "step2Desc": "Chọn một nhân vật AI có giọng nói và cá tính hợp với bạn.",
+      "step3Title": "Học mỗi ngày, tiến mỗi ngày",
+      "step3Desc": "Theo lộ trình, nhận XP, giữ streak và lên cấp đều đặn."
+    },
+    "features": {
+      "eyebrow": "Vì sao chọn Smartudy",
+      "title": "Học thông minh hơn, không học vẹt",
+      "subtitle": "Ba thứ làm Smartudy khác hẳn cách ôn thi truyền thống.",
+      "f1Title": "Bài học do AI tạo",
+      "f1Desc": "Nội dung luôn mới và bám sát đề TOEIC, nên bạn không gặp lại câu cũ hay học thuộc đáp án.",
+      "f2Title": "Luyện Nghe & Nói thật",
+      "f2Desc": "Nhân vật AI đọc bài bằng giọng tự nhiên và nghe bạn nói, để kỹ năng âm thanh không bị bỏ quên.",
+      "f3Title": "Học như chơi game",
+      "f3Desc": "Bản đồ hành trình, XP, streak và huy hiệu cho bạn lý do quay lại học mỗi ngày."
+    },
+    "game": {
+      "title": "Mỗi buổi học đều có phần thưởng",
+      "subtitle": "Giữ streak, gom XP, mở huy hiệu và leo lên các bậc hạng. Học đều mỗi ngày trở thành thói quen bạn muốn duy trì.",
+      "stat1Value": "{n} ngày",
+      "stat1Label": "Streak hiện tại — giữ lửa nhé!",
+      "stat2Label": "Điểm XP tích lũy tuần này",
+      "stat3Label": "Huy hiệu đã mở khóa"
+    },
+    "characters": {
+      "eyebrow": "Nhân vật AI",
+      "title": "Chọn người bạn học hợp gu bạn",
+      "subtitle": "Mỗi nhân vật có một giọng nói và cách dạy riêng. Bắt đầu cùng Luna, rồi khám phá thêm.",
+      "voiceTry": "Nghe thử",
+      "voiceTryNamed": "Nghe thử giọng {name}",
+      "voiceLoading": "Đang tải…",
+      "voicePlaying": "Đang phát…",
+      "luna": {
+        "role": "Dịu dàng · cho người mới",
+        "blurb": "Kiên nhẫn, đi từng bước nhỏ và luôn khích lệ. Luna giúp bạn lấy lại tự tin từ con số 0, giải thích bằng tiếng Việt khi cần."
+      },
+      "kai": {
+        "role": "Năng động · hội thoại",
+        "blurb": "Vui tính, học qua tình huống đời thường."
+      },
+      "anna": {
+        "role": "Nghiêm túc · kỹ thuật làm bài",
+        "blurb": "Chuẩn chỉnh ngữ pháp và mẹo phòng thi."
+      },
+      "park": {
+        "role": "Hài hước · ghi nhớ lâu",
+        "blurb": "Dạy từ vựng bằng câu chuyện khó quên."
+      },
+      "grace": {
+        "role": "Ấm áp · luyện nghe",
+        "blurb": "Nói chậm, rõ — hợp khi bạn mới luyện Nghe."
+      }
+    },
+    "cta": {
+      "title": "Sẵn sàng vào trận?",
+      "subtitle": "Tạo tài khoản miễn phí và để Luna dẫn bạn đi những bước đầu tiên.",
+      "button": "Bắt đầu miễn phí ngay"
+    },
+    "faq": {
+      "eyebrow": "Hỏi đáp",
+      "title": "Những điều bạn có thể đang thắc mắc",
+      "q1": "Smartudy có miễn phí không?",
+      "a1": "Bạn bắt đầu hoàn toàn miễn phí với lộ trình và bài học hằng ngày. Các gói nâng cao sẽ có sau.",
+      "q2": "Mất gốc thì học được không?",
+      "a2": "Được. Sau bài đánh giá đầu vào, AI xếp bạn vào đúng điểm xuất phát và cho nội dung vừa sức, tăng dần theo tiến bộ.",
+      "q3": "Hiện có những kỹ năng và chứng chỉ nào?",
+      "a3": "Giai đoạn đầu tập trung TOEIC với hai kỹ năng Nghe và Đọc. Nói, Viết và các chứng chỉ khác đang được phát triển.",
+      "q4": "Học trên điện thoại được không?",
+      "a4": "Được. Smartudy chạy trên trình duyệt, nên bạn học được trên cả máy tính lẫn điện thoại."
+    },
+    "footer": {
+      "linkFeatures": "Tính năng",
+      "linkCharacters": "Nhân vật",
+      "linkFaq": "Hỏi đáp",
+      "linkTerms": "Điều khoản",
+      "copy": "Smartudy. Học thông minh hơn mỗi ngày."
+    }
+  },
+  "brand": {
+    "badge": "Học vui mỗi ngày",
+    "headingLead": "Học tiếng Anh",
+    "headingHighlight": "như chơi game.",
+    "subtitle": "Gom XP, giữ streak và lên cấp cùng Luna — bạn đồng hành AI luyện TOEIC mỗi ngày.",
+    "lunaStatus": "đang chờ bạn",
+    "lunaGreeting": "Chào bạn! Cùng vào trận tiếp nha 🌙",
+    "level": "Level 4",
+    "xpProgress": "620 / 1.000 XP",
+    "levelUpHint": "Còn 380 XP nữa là lên Level 5 🎉",
+    "journeyTitle": "Lộ trình hôm nay",
+    "nodePart1": "Part 1",
+    "nodePart2": "Part 2",
+    "nodeLearning": "Đang học",
+    "nodePart5": "Part 5",
+    "nodeReward": "Thưởng"
+  },
+  "onboarding": {
+    "stepIndicator": "Bước {step}/6",
+    "back": "Quay lại",
+    "soon": "Sắp ra mắt",
+    "certStep": {
+      "eyebrow": "Mục tiêu của bạn",
+      "title": "Bạn muốn chinh phục chứng chỉ nào?",
+      "lead": "Chọn mục tiêu để Luna thiết kế lộ trình riêng cho bạn."
+    },
+    "certs": {
+      "toeic": {
+        "name": "TOEIC",
+        "desc": "Listening & Reading"
+      },
+      "ielts": {
+        "name": "IELTS",
+        "desc": "Academic & General"
+      },
+      "toefl": {
+        "name": "TOEFL iBT",
+        "desc": "Internet-based Test"
+      },
+      "cefr": {
+        "name": "CEFR (B1–C1)",
+        "desc": "Khung tham chiếu"
+      }
+    },
+    "skillStep": {
+      "eyebrow": "Kỹ năng",
+      "title": "Bạn muốn luyện kỹ năng nào?",
+      "lead": "TOEIC bắt đầu với <strong>Đọc & Nghe</strong>. Nói & Viết sẽ sớm có mặt.",
+      "hintEmpty": "Hãy chọn ít nhất 1 kỹ năng để tiếp tục.",
+      "hintCount": "Đã chọn {count} kỹ năng — tuyệt vời!"
+    },
+    "skills": {
+      "reading": "Đọc",
+      "listening": "Nghe",
+      "speaking": "Nói",
+      "writing": "Viết"
+    },
+    "levels": {
+      "0": {
+        "name": "Mất gốc",
+        "desc": "Gần như chưa học, bắt đầu lại từ đầu."
+      },
+      "1": {
+        "name": "Mới bắt đầu",
+        "desc": "Biết vài từ và câu đơn giản."
+      },
+      "2": {
+        "name": "Cơ bản",
+        "desc": "Hiểu câu ngắn, giao tiếp đơn giản."
+      },
+      "3": {
+        "name": "Trung cấp",
+        "desc": "Đọc/nghe ý chính, còn vấp ngữ pháp."
+      },
+      "4": {
+        "name": "Khá vững",
+        "desc": "Xử lý tốt hầu hết tình huống quen thuộc."
+      },
+      "5": {
+        "name": "Thành thạo",
+        "desc": "Tự tin với văn bản & hội thoại phức tạp."
+      }
+    },
+    "assessStep": {
+      "title": "Bạn tự thấy mình ở đâu? 🌙",
+      "subtitle": "Cứ thật lòng nhé — Luna sẽ chọn bài phù hợp, không chấm điểm.",
+      "sliderLabel": "Tự đánh giá {skill}"
+    },
+    "test": {
+      "eyebrow": "Mini test · xác định trình độ",
+      "progress": "Câu {current}/{total}",
+      "listenHeader": "Nghe đoạn hội thoại",
+      "audioGenerating": "Đang tạo audio cho đoạn hội thoại này. Vui lòng thử lại sau giây lát.",
+      "readHeader": "Đoạn đọc",
+      "grading": "Đang chấm…",
+      "seeResult": "Xem kết quả",
+      "nextQuestion": "Câu tiếp theo"
+    },
+    "convoTitle": "Hội thoại {n}",
+    "skip": {
+      "badge": "Bỏ qua bài test",
+      "title": "Mình sẽ bắt đầu thật nhẹ nhàng",
+      "lead": "Vì bạn mới làm quen, Luna đưa bạn vào <strong>level Starter</strong> với những bài vỡ lòng. Không cần kiểm tra — cứ học rồi lên cấp dần nhé!"
+    },
+    "result": {
+      "eyebrow": "🎉 Lộ trình đã sẵn sàng",
+      "scoreLabel": "Điểm TOEIC dự kiến của bạn",
+      "message": "Tuyệt vời! Lộ trình {tier} với bài học mỗi ngày đã sẵn sàng. Tiếp tục để chọn bạn đồng hành cùng bạn nhé!"
+    },
+    "companionStep": {
+      "eyebrow": "Bạn đồng hành AI",
+      "title": "Chọn người học cùng bạn",
+      "lead": "Mỗi nhân vật có một giọng nói & cá tính riêng. Bạn đổi lúc nào cũng được.",
+      "suggested": "Gợi ý"
+    },
+    "chars": {
+      "luna": {
+        "name": "Luna",
+        "role": "Dịu dàng · cho người mới",
+        "persona": "Kiên nhẫn, đi từng bước nhỏ và luôn khích lệ."
+      },
+      "kai": {
+        "name": "Kai",
+        "role": "Năng động · hội thoại",
+        "persona": "Vui tính, học qua tình huống đời thường."
+      },
+      "anna": {
+        "name": "Ms. Anna",
+        "role": "Nghiêm túc · kỹ thuật làm bài",
+        "persona": "Chuẩn chỉnh ngữ pháp và mẹo phòng thi."
+      },
+      "park": {
+        "name": "Prof. Park",
+        "role": "Hài hước · ghi nhớ lâu",
+        "persona": "Dạy từ vựng bằng câu chuyện khó quên."
+      },
+      "grace": {
+        "name": "Grace",
+        "role": "Ấm áp · luyện nghe",
+        "persona": "Nói chậm, rõ — hợp khi bạn mới luyện Nghe."
+      }
+    },
+    "voice": {
+      "playing": "Đang phát",
+      "loading": "Đang tải…",
+      "preview": "Nghe thử"
+    },
+    "cta": {
+      "continue": "Tiếp tục",
+      "start": "Bắt đầu học",
+      "saving": "Đang lưu…"
+    },
+    "errors": {
+      "load": "Không tải được dữ liệu thiết lập.",
+      "grade": "Không chấm được bài, thử lại nhé.",
+      "noCert": "Chưa tải được chứng chỉ.",
+      "generic": "Có lỗi xảy ra, thử lại nhé."
+    },
+    "guide": {
+      "name": "Luna",
+      "reopen": "Hướng dẫn",
+      "reopenTitle": "Xem lại hướng dẫn",
+      "reopenAria": "Mở lại hướng dẫn của Luna",
+      "fab": "Hỏi Luna",
+      "dialogAria": "Hướng dẫn từ Luna",
+      "closeAria": "Bỏ qua hướng dẫn",
+      "counter": "Hướng dẫn · {label}",
+      "stepCounter": "Bước {step}/6",
+      "skip": "Bỏ qua hướng dẫn",
+      "toast": "Có thể xem lại hướng dẫn bất cứ lúc nào ở <b>Hồ sơ</b>.",
+      "steps": {
+        "1": "Chào bạn, mình là Luna 🌙 Đầu tiên, bạn muốn luyện chứng chỉ nào? Hiện có TOEIC, các loại khác sắp ra mắt nè.",
+        "2": "Chọn (các) kỹ năng muốn tập trung. Người mới nên bắt đầu với Nghe + Đọc nha.",
+        "3": "Tự chấm trình độ giúp mình nhé — cứ thành thật, không có đúng sai đâu!",
+        "4": "Làm nhanh vài câu để mình đo đúng sức bạn. Cứ từ từ, sai cũng không sao!",
+        "5": "Tuyệt vời! Đây là điểm xuất phát của bạn. Xem qua rồi mình chọn bạn đồng hành nhé 🚀",
+        "6": "Cuối cùng, chọn một người bạn đồng hành hợp gu — nghe thử giọng trước cũng được nè!"
+      }
+    }
+  },
+  "player": {
+    "play": "Phát",
+    "pause": "Tạm dừng",
+    "conversation": "Đoạn hội thoại",
+    "seekBar": "Thanh tua audio",
+    "speedLabel": "Tốc độ phát {speed}",
+    "changeSpeed": "Đổi tốc độ",
+    "loopOff": "Tắt lặp lại",
+    "loopOn": "Bật lặp lại liên tục",
+    "loopActive": "Đang lặp lại — bấm để tắt",
+    "loopRepeat": "Lặp lại liên tục"
+  },
+  "home": {
+    "journeyMap": "Bản đồ hành trình",
+    "subtitle": "TOEIC",
+    "subtitleWithChapter": "{chapter} · TOEIC",
+    "chapterProgress": "Tiến độ chương",
+    "welcomeBack": "Chào mừng trở lại,",
+    "projectedToeic": "Điểm TOEIC dự kiến",
+    "level": "Level {level}",
+    "xpProgress": "{current} / {total} XP",
+    "continueLearning": "Học tiếp",
+    "questsToday": "Nhiệm vụ hôm nay",
+    "dailyGoal": "Mục tiêu ngày",
+    "dailyGoalMinutes": "{progress}/{target} phút",
+    "loadError": "Không tải được trang chủ.",
+    "retry": "Thử lại",
+    "quests": {
+      "lessons": "Học {count} bài hôm nay",
+      "xp": "Kiếm {xp} XP hôm nay",
+      "streak": "Giữ chuỗi học của bạn"
+    },
+    "greeting": {
+      "start": "Sẵn sàng học chưa? 🌙",
+      "day1": "Bắt đầu chuỗi học hôm nay nào! 🔥",
+      "streak": "Chuỗi {streak} ngày rồi, giữ vững nhé! 🔥"
+    }
+  },
+  "profile": {
+    "title": "Hồ sơ",
+    "summaryTitle": "Tóm tắt tiến độ",
+    "detail": "Chi tiết",
+    "xpLabel": "{into}/{total} XP",
+    "levelPrefix": "Lv",
+    "streakLabel": "ngày streak",
+    "lessonsLabel": "bài đã học",
+    "logout": "Đăng xuất",
+    "terms": "Điều khoản",
+    "privacy": "Bảo mật",
+    "groupPrefs": "Tùy chọn",
+    "groupLearning": "Học tập",
+    "groupSecurity": "Bảo mật",
+    "language": "Ngôn ngữ giao diện",
+    "languageSub": "Ngôn ngữ hiển thị của ứng dụng",
+    "sound": "Âm thanh",
+    "soundOn": "Hiệu ứng âm thanh đang bật",
+    "soundOff": "Đã tắt hiệu ứng âm thanh",
+    "soundToggleAria": "Bật tắt âm thanh",
+    "goal": "Mục tiêu mỗi ngày",
+    "goalSub": "Thời gian học bạn muốn đạt (phút)",
+    "companion": "Bạn đồng hành",
+    "companionSub": "Đang học cùng {name}",
+    "guide": "Hướng dẫn của Luna",
+    "guideSub": "Xem lại các bước chỉ dẫn ban đầu",
+    "guideAction": "Xem lại",
+    "guideReset": "Đã bật lại hướng dẫn của Luna",
+    "changePassword": "Đổi mật khẩu",
+    "notif": "Thông báo",
+    "notifSub": "Nhắc học & streak",
+    "notifToggleAria": "Bật tắt thông báo",
+    "saving": "Đang lưu…",
+    "saved": "Đã lưu",
+    "comingSoon": "Tính năng đang được phát triển",
+    "loggingOut": "Đang đăng xuất…",
+    "errorTitle": "Không tải được hồ sơ",
+    "loadError": "Kết nối có chút trục trặc. Thử lại giúp Luna nhé!",
+    "retry": "Thử lại"
+  },
+  "characters": {
+    "title": "Nhân vật",
+    "subtitle": "Chọn người bạn học đồng hành cùng bạn",
+    "companioning": "Đang đồng hành",
+    "allTitle": "Tất cả nhân vật",
+    "count": "{n} bạn đồng hành",
+    "playVoice": "Nghe thử giọng",
+    "playing": "Đang phát…",
+    "playAria": "Nghe thử giọng {name}",
+    "select": "Chọn",
+    "selected": "Đang chọn",
+    "changedTo": "Đã đổi sang {name}",
+    "footer": "Mỗi nhân vật có giọng & cách dạy riêng — bạn có thể đổi bất cứ lúc nào.",
+    "errorTitle": "Không tải được danh sách",
+    "loadError": "Kết nối có chút trục trặc. Thử lại giúp Luna nhé!",
+    "retry": "Thử lại",
+    "meta": {
+      "luna": { "role": "Dịu dàng · cho người mới", "specialty": "Người mới bắt đầu", "persona": "Kiên nhẫn, đi từng bước nhỏ và luôn khích lệ." },
+      "kai": { "role": "Năng động · hội thoại", "specialty": "Giao tiếp", "persona": "Vui tính, học qua tình huống đời thường." },
+      "anna": { "role": "Nghiêm túc · kỹ thuật", "specialty": "Ngữ pháp & Mẹo thi", "persona": "Chuẩn chỉnh ngữ pháp và mẹo phòng thi." },
+      "park": { "role": "Hài hước · ghi nhớ lâu", "specialty": "Từ vựng", "persona": "Dạy từ vựng bằng câu chuyện khó quên." },
+      "grace": { "role": "Ấm áp · luyện nghe", "specialty": "Luyện nghe", "persona": "Nói chậm, rõ — hợp khi bạn mới luyện Nghe." }
+    }
+  },
+  "celebration": {
+    "questTitle": "Hoàn thành nhiệm vụ",
+    "badgeTitle": "Mở khóa huy hiệu!",
+    "levelTitle": "Lên cấp {level}!",
+    "levelSub": "Tuyệt vời! Cứ đà này nhé.",
+    "xp": "+{xp} XP",
+    "close": "Đóng"
+  },
+  "settings": {
+    "sound": "Âm thanh",
+    "soundOn": "Bật âm thanh",
+    "soundOff": "Tắt âm thanh"
+  },
+  "appnav": {
+    "nav": {
+      "learn": "Học",
+      "progress": "Tiến độ",
+      "character": "Nhân vật",
+      "profile": "Hồ sơ"
+    },
+    "aria": "Điều hướng chính",
+    "companionTagline": "Bạn đồng hành AI"
+  },
+  "journey": {
+    "youAreHere": "Bạn ở đây",
+    "nodeAria": "{kind} {name} · {state}",
+    "nodes": {
+      "vocabulary": "Từ vựng",
+      "grammar": "Ngữ pháp",
+      "practiceTest": "Luyện đề",
+      "listening": "Nghe hiểu",
+      "reading": "Đọc hiểu",
+      "pronunciation": "Phát âm",
+      "newQuestionType": "Dạng bài mới",
+      "exercises": "Bài tập",
+      "chapterChallenge": "Thử thách chương",
+      "rewardChest": "Rương thưởng"
+    },
+    "ariaKind": {
+      "lesson": "Bài học",
+      "checkpoint": "Ôn tập chương",
+      "boss": "Thử thách cuối chương",
+      "chest": "Rương thưởng",
+      "reward": "Phần thưởng"
+    },
+    "nodeType": {
+      "lesson": "Bài học",
+      "checkpoint": "Ôn tập",
+      "boss": "Thử thách",
+      "reward": "Phần thưởng"
+    },
+    "lockedHint": "Hoàn thành bài trước để mở khóa",
+    "chapterLabel": "Chương {order}",
+    "empty": {
+      "title": "Lộ trình của bạn đang được chuẩn bị",
+      "body": "Hoàn tất thiết lập để Luna dựng bản đồ học tập cho bạn nhé!",
+      "cta": "Hoàn tất thiết lập"
+    },
+    "ariaState": {
+      "done": "đã hoàn thành",
+      "current": "đang học",
+      "locked": "đã khóa"
+    },
+    "regions": {
+      "part33": "Phần 3-3",
+      "completed": "Hoàn tất",
+      "chapter3Active": "Chương 3 · đang học",
+      "foundation": "Nền tảng",
+      "part41": "Phần 4-1",
+      "locked": "Đã khóa",
+      "inProgress": "Đang học",
+      "cleared": "Đã hoàn thành",
+      "upcoming": "Sắp tới",
+      "current": "Chương hiện tại"
+    },
+    "youAreHerePart": "Bạn đang ở đây"
+  },
+  "progress": {
+    "title": "Tiến độ",
+    "subtitle": "Theo dõi hành trình TOEIC của bạn cùng {companion}",
+    "rangeAria": "Khoảng thời gian",
+    "weeks": "{weeks} tuần",
+    "cardEstimatedScore": "Điểm TOEIC dự kiến",
+    "scoreDelta": "▲ +30 so với tháng trước",
+    "cardLevelXp": "Cấp độ & XP",
+    "levelPrefix": "Lv",
+    "cardCurrentStreak": "Streak hiện tại",
+    "days": "ngày",
+    "streakRecord": "Kỷ lục của bạn: {days} ngày",
+    "cardAvgAccuracy": "% đúng trung bình",
+    "accuracyDelta": "▲ +5% trong 30 ngày",
+    "chartTitle": "Tiến bộ theo thời gian",
+    "chartSubtitle": "Độ chính xác trung bình mỗi tuần",
+    "chartAria": "Biểu đồ tiến bộ Đọc và Nghe",
+    "legendReading": "Đọc",
+    "legendListening": "Nghe",
+    "readVsListen": "Đọc vs Nghe",
+    "currentAccuracy": "Độ chính xác hiện tại",
+    "skillReading": "Đọc",
+    "skillListening": "Nghe",
+    "lunaTip": "Kỹ năng <strong>Nghe</strong> đang thấp hơn Đọc {n}%. {companion} gợi ý luyện thêm <strong>Short talks</strong> tuần này nhé!",
+    "trophiesTitle": "Bộ sưu tập huy hiệu",
+    "trophiesSubtitle": "Mở khóa thành tích để gom trọn bộ",
+    "trophiesUnlocked": "{unlocked} / {total} đã mở",
+    "trophyFirstLesson": "Bài học đầu tiên",
+    "trophyStreak7": "Streak 7 ngày",
+    "trophy100XpDay": "100 XP một ngày",
+    "trophyPerfectScore": "Điểm tuyệt đối",
+    "trophyReadingMaster": "Bậc thầy Đọc",
+    "trophyListeningMaster": "Bậc thầy Nghe",
+    "trophy1000Xp": "1.000 XP",
+    "trophyEarlyBird": "Chim dậy sớm",
+    "trophyGrammarKing": "Vua ngữ pháp",
+    "trophyChampion": "Nhà vô địch",
+    "recentSessions": "Buổi học gần đây",
+    "viewAll": "Xem tất cả",
+    "sessionPresentPerfect": "Dạng bài · Thì hiện tại hoàn thành",
+    "sessionOfficeVocab": "Từ vựng · Chủ đề Văn phòng",
+    "sessionPart5": "Luyện đề · Part 5 Incomplete Sentences",
+    "sessionShortTalks": "Nghe hiểu · Short talks",
+    "sessionSinglePassage": "Đọc hiểu · Single passage",
+    "sessionDateToday": "Hôm nay · 09:12",
+    "sessionDateYesterday": "Hôm qua · 20:40",
+    "sessionDate2DaysAgo": "2 ngày trước · 19:05",
+    "sessionDate3DaysAgo": "3 ngày trước · 21:30",
+    "sessionDate4DaysAgo": "4 ngày trước · 08:50",
+    "accuracyLabel": "độ đúng",
+    "xpGain": "+{xp} XP",
+    "subtitleShort": "Theo dõi hành trình TOEIC của bạn",
+    "rangeDays": "{days} ngày",
+    "lessonsDoneLabel": "{n} bài đã hoàn thành",
+    "totalTimeLabel": "{min} phút đã học",
+    "chartSubtitleDaily": "Độ chính xác theo từng ngày",
+    "skillAttempts": "{n} bài",
+    "lunaTipGeneric": "Luyện đều cả Đọc và Nghe để tiến bộ cân bằng và nhanh hơn nhé!",
+    "emptyTitle": "Chưa có dữ liệu học tập",
+    "emptyBody": "Hoàn thành bài học đầu tiên để mở khóa thống kê tiến độ của bạn nhé!",
+    "emptyCta": "Bắt đầu học",
+    "loadError": "Không tải được tiến độ.",
+    "retry": "Thử lại"
+  },
+  "meta": {
+    "appTitle": "Smartudy — Luyện TOEIC cùng AI · Dark Gaming",
+    "appDesc": "Smartudy biến việc luyện thi TOEIC thành cuộc chơi mỗi ngày — lộ trình do AI tạo, nhân vật AI luyện Nghe & Nói, XP và streak.",
+    "authTitle": "Đăng nhập · Smartudy",
+    "authDesc": "Đăng nhập hoặc đăng ký Smartudy để luyện TOEIC cùng Luna.",
+    "homeTitle": "Bản đồ hành trình · Smartudy",
+    "homeDesc": "Tiếp tục hành trình học TOEIC của bạn — bài học, nhiệm vụ hằng ngày và tiến độ.",
+    "onboardingTitle": "Thiết lập lộ trình · Smartudy",
+    "onboardingDesc": "Trả lời vài câu để Luna thiết kế lộ trình TOEIC riêng cho bạn.",
+    "progressTitle": "Tiến độ · Smartudy",
+    "progressDesc": "Theo dõi hành trình TOEIC của bạn — điểm dự kiến, XP, streak, huy hiệu và các buổi học gần đây.",
+    "verifyTitle": "Xác nhận email · Smartudy",
+    "verifyDesc": "Nhập mã 6 số đã gửi tới email để hoàn tất đăng ký Smartudy.",
+    "lessonTitle": "Bài học · Smartudy",
+    "lessonDesc": "Luyện tập và nhận phản hồi tức thì cùng Luna.",
+    "charactersTitle": "Nhân vật · Smartudy",
+    "charactersDesc": "Chọn bạn đồng hành AI cho hành trình luyện TOEIC của bạn.",
+    "profileTitle": "Hồ sơ · Smartudy",
+    "profileDesc": "Quản lý tài khoản, ngôn ngữ, âm thanh và mục tiêu học của bạn."
+  },
+  "lesson": {
+    "loadError": "Không tải được bài học. Vui lòng thử lại.",
+    "retry": "Thử lại",
+    "backAria": "Thoát bài học",
+    "skill": {
+      "reading": "Đọc",
+      "listening": "Nghe"
+    },
+    "passageLabel": "Đoạn văn",
+    "highlight": "Tô sáng",
+    "action": {
+      "next": "Câu tiếp",
+      "submit": "Nộp bài",
+      "submitting": "Đang chấm...",
+      "check": "Kiểm tra",
+      "seeResult": "Xem kết quả"
+    },
+    "result": {
+      "eyebrow": "Hoàn thành bài học",
+      "title": "Làm tốt lắm!",
+      "summaryPerfect": "Tuyệt đối! Bạn trả lời đúng cả {total} câu. Đọc hiểu của bạn đang lên rất tốt!",
+      "summaryGood": "Bạn trả lời đúng {correct}/{total} câu. Cứ giữ nhịp này nhé — Luna luôn đồng hành cùng bạn!",
+      "statCorrect": "Câu đúng",
+      "statXp": "XP nhận",
+      "statStreak": "Ngày streak",
+      "levelUp": "Lên cấp {level}!",
+      "questsTitle": "Nhiệm vụ hôm nay",
+      "reviewTitle": "Xem lại đáp án",
+      "correctTag": "Đáp án đúng",
+      "yourTag": "Bạn chọn",
+      "feedbackCorrect": "Chính xác! 🎉",
+      "feedbackWrong": "Chưa đúng",
+      "continueNext": "Học bài tiếp theo",
+      "goHome": "Về trang chủ",
+      "titleListening": "Tai nghe nhạy lắm!",
+      "summaryListeningPerfect": "Tuyệt vời! Bạn nghe đúng cả {total} câu. Kỹ năng Nghe của bạn đang tiến bộ rõ rệt!",
+      "summaryListeningGood": "Bạn nghe đúng {correct}/{total} câu. Luyện nghe đều mỗi ngày sẽ lên nhanh lắm — Luna tin bạn!"
+    },
+    "loadingTitle": "Đang soạn bài cho bạn...",
+    "loadingHint": "Luna đang chuẩn bị câu hỏi",
+    "lockedMsg": "Bài học này chưa mở khóa. Hãy hoàn thành các bài trước đã nhé!",
+    "backToMap": "Về bản đồ",
+    "exitConfirm": "Bạn đang làm dở. Thoát ra sẽ mất bài làm hiện tại. Thoát chứ?",
+    "checking": "Đang kiểm tra...",
+    "listen": {
+      "statusReady": "Nhấn phát để bắt đầu nghe",
+      "statusPlaying": "Đang đọc đoạn hội thoại…",
+      "statusDone": "Đã phát xong",
+      "playCount": "Nghe {count} lần",
+      "speed": "Tốc độ",
+      "replay": "Nghe lại",
+      "play": "Phát",
+      "pause": "Dừng",
+      "seek": "Tua audio",
+      "transcriptShow": "Xem lời thoại",
+      "transcriptHide": "Ẩn lời thoại",
+      "transcriptLabel": "Lời thoại"
+    },
+    "exitTitle": "Thoát bài học?",
+    "exitBody": "Bạn đang làm dở. Thoát ra sẽ mất bài làm hiện tại.",
+    "exitStay": "Ở lại học tiếp",
+    "exitLeave": "Thoát"
+  }
+}

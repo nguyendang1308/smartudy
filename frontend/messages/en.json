@@ -1,0 +1,684 @@
+{
+  "common": {
+    "appName": "Smartudy",
+    "or": "or",
+    "continueWithGoogle": "Continue with Google",
+    "genericError": "Something went wrong, please try again.",
+    "back": "Back",
+    "language": "Language",
+    "backHome": "Back to home",
+    "close": "Close"
+  },
+  "nav": {
+    "howItWorks": "How it works",
+    "features": "Features",
+    "characters": "Characters",
+    "faq": "FAQ",
+    "login": "Log in",
+    "getStarted": "Get started"
+  },
+  "auth": {
+    "tabLogin": "Log in",
+    "tabRegister": "Sign up",
+    "titleLogin": "Welcome back 👋",
+    "titleRegister": "Create a free account",
+    "subtitleLogin": "Log in to keep learning with Luna.",
+    "subtitleRegister": "Start your TOEIC journey with Luna.",
+    "successLogin": "Great! Taking you to class…",
+    "successRegister": "Verification code sent — redirecting…",
+    "nameLabel": "Your name",
+    "namePlaceholder": "e.g. Minh Anh",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@email.com",
+    "passwordLabel": "Password",
+    "forgotPassword": "Forgot password?",
+    "passwordPlaceholderLogin": "Your password",
+    "passwordPlaceholderRegister": "At least 8 characters",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submitLogin": "Log in",
+    "submitRegister": "Create account",
+    "submittingLogin": "Logging in…",
+    "submittingRegister": "Creating account…",
+    "terms": "By creating an account, you agree to Smartudy's <terms>Terms</terms> & <privacy>Privacy Policy</privacy>.",
+    "switchPromptLogin": "No account yet?",
+    "switchPromptRegister": "Already have an account?",
+    "switchActionLogin": "Sign up free",
+    "switchActionRegister": "Log in",
+    "errNameRequired": "Please tell us your name",
+    "errEmailRequired": "Please enter your email",
+    "errEmailInvalid": "That email looks invalid — please check",
+    "errPasswordRequired": "Please enter your password",
+    "errPasswordMin": "Password must be at least {min} characters.",
+    "errEmailTaken": "This email is already registered. Please log in."
+  },
+  "otp": {
+    "lunaSuccess": "Awesome, see you in class! 🌙",
+    "lunaError": "Take it easy, I believe in you 🌙",
+    "lunaExpired": "The old code expired, grab a new one 🌙",
+    "lunaIdle": "Please check your inbox for me 🌙",
+    "successTitle": "Verified successfully! 🎉",
+    "successBody": "Your email is confirmed. Taking you to personalize your path…",
+    "continue": "Continue",
+    "title": "Verify your email",
+    "sentTo": "Smartudy sent a 6-digit code to <strong>{email}</strong>. Enter it to finish signing up.",
+    "changeEmail": "Change email",
+    "digitsGroupLabel": "6-digit verification code",
+    "digitLabel": "Digit {n}",
+    "verify": "Verify",
+    "verifying": "Checking…",
+    "noCodePrompt": "Didn't get the code? ",
+    "resend": "Resend",
+    "resendIn": "Resend in {time}",
+    "errWrong": "Wrong code. Try again.",
+    "errExpired": "The code expired, please request a new one.",
+    "errTooMany": "Too many wrong attempts. Please request a new code.",
+    "errNoActive": "No valid code. Please request a new one.",
+    "errResendLimit": "You've requested too many codes. Please try again later."
+  },
+  "landing": {
+    "hero": {
+      "eyebrow": "Prep for TOEIC with AI",
+      "title": "Turn exam prep into a daily <neon>game</neon>.",
+      "tag": "LEARN LIKE PLAYING A GAME",
+      "lead": "Smartudy builds your TOEIC path with AI — no repeated lessons, AI characters to practice Listening & Speaking with you, plus XP and streaks to keep you moving every day.",
+      "ctaPrimary": "Start for free",
+      "ctaSecondary": "See how it works",
+      "trust1": "Free to start",
+      "trust2": "No card required",
+      "trust3": "~5 minutes a day",
+      "lunaAlt": "Luna — pixel AI character",
+      "speechLine1": "Hi there! I'm <b>Luna</b> 🌙",
+      "speechLine2": "Let's jump back in!"
+    },
+    "how": {
+      "eyebrow": "Get started in 3 steps",
+      "title": "Start from anywhere — AI handles the rest",
+      "subtitle": "No need to know where you stand — Smartudy sets the right starting point for you.",
+      "step1Title": "Assess your level",
+      "step1Desc": "Take a quick assessment so the AI can place you on the TOEIC scale.",
+      "step2Title": "Pick your companion",
+      "step2Desc": "Choose an AI character whose voice and personality suit you.",
+      "step3Title": "Learn daily, progress daily",
+      "step3Desc": "Follow your path, earn XP, keep your streak, and level up steadily."
+    },
+    "features": {
+      "eyebrow": "Why choose Smartudy",
+      "title": "Learn smarter, not by rote",
+      "subtitle": "Three things that set Smartudy apart from traditional exam prep.",
+      "f1Title": "AI-generated lessons",
+      "f1Desc": "Content is always fresh and closely follows the TOEIC format, so you never face the same question twice or memorize answers.",
+      "f2Title": "Real Listening & Speaking practice",
+      "f2Desc": "AI characters read passages in natural voices and listen to you speak, so your audio skills aren't left behind.",
+      "f3Title": "Learn like a game",
+      "f3Desc": "A journey map, XP, streaks, and badges give you a reason to come back and learn every day."
+    },
+    "game": {
+      "title": "Every session comes with rewards",
+      "subtitle": "Keep your streak, collect XP, unlock badges, and climb the ranks. Learning every day becomes a habit you want to keep.",
+      "stat1Value": "{n} days",
+      "stat1Label": "Current streak — keep the fire going!",
+      "stat2Label": "XP earned this week",
+      "stat3Label": "Badges unlocked"
+    },
+    "characters": {
+      "eyebrow": "AI Characters",
+      "title": "Pick a study buddy who fits your style",
+      "subtitle": "Each character has its own voice and teaching style. Start with Luna, then discover more.",
+      "voiceTry": "Try voice",
+      "voiceTryNamed": "Try {name}'s voice",
+      "voiceLoading": "Loading…",
+      "voicePlaying": "Playing…",
+      "luna": {
+        "role": "Gentle · for beginners",
+        "blurb": "Patient, takes small steps, and always encouraging. Luna helps you rebuild confidence from scratch, explaining in Vietnamese when needed."
+      },
+      "kai": {
+        "role": "Energetic · conversation",
+        "blurb": "Fun and friendly, learning through everyday situations."
+      },
+      "anna": {
+        "role": "Serious · test techniques",
+        "blurb": "Precise grammar and exam-room tips."
+      },
+      "park": {
+        "role": "Humorous · long-term memory",
+        "blurb": "Teaches vocabulary through unforgettable stories."
+      },
+      "grace": {
+        "role": "Warm · listening practice",
+        "blurb": "Speaks slowly and clearly — great when you're new to Listening."
+      }
+    },
+    "cta": {
+      "title": "Ready to jump in?",
+      "subtitle": "Create a free account and let Luna guide you through your first steps.",
+      "button": "Start for free now"
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Things you might be wondering",
+      "q1": "Is Smartudy free?",
+      "a1": "You start completely free with your learning path and daily lessons. Premium plans will come later.",
+      "q2": "Can I learn if I'm a total beginner?",
+      "a2": "Yes. After the entry assessment, the AI places you at the right starting point and gives you content that fits, increasing gradually as you progress.",
+      "q3": "Which skills and certifications are available now?",
+      "a3": "The early stage focuses on TOEIC with two skills: Listening and Reading. Speaking, Writing, and other certifications are in development.",
+      "q4": "Can I study on my phone?",
+      "a4": "Yes. Smartudy runs in the browser, so you can study on both computers and phones."
+    },
+    "footer": {
+      "linkFeatures": "Features",
+      "linkCharacters": "Characters",
+      "linkFaq": "FAQ",
+      "linkTerms": "Terms",
+      "copy": "Smartudy. Learn smarter every day."
+    }
+  },
+  "brand": {
+    "badge": "Learn fun every day",
+    "headingLead": "Learn English",
+    "headingHighlight": "like playing a game.",
+    "subtitle": "Earn XP, keep your streak and level up with Luna — your AI companion for daily TOEIC practice.",
+    "lunaStatus": "waiting for you",
+    "lunaGreeting": "Hi there! Let's jump into the next round 🌙",
+    "level": "Level 4",
+    "xpProgress": "620 / 1,000 XP",
+    "levelUpHint": "Just 380 XP more to reach Level 5 🎉",
+    "journeyTitle": "Today's journey",
+    "nodePart1": "Part 1",
+    "nodePart2": "Part 2",
+    "nodeLearning": "Learning",
+    "nodePart5": "Part 5",
+    "nodeReward": "Reward"
+  },
+  "onboarding": {
+    "stepIndicator": "Step {step}/6",
+    "back": "Back",
+    "soon": "Coming soon",
+    "certStep": {
+      "eyebrow": "Your goal",
+      "title": "Which certificate do you want to conquer?",
+      "lead": "Pick a goal so Luna can design a learning path just for you."
+    },
+    "certs": {
+      "toeic": {
+        "name": "TOEIC",
+        "desc": "Listening & Reading"
+      },
+      "ielts": {
+        "name": "IELTS",
+        "desc": "Academic & General"
+      },
+      "toefl": {
+        "name": "TOEFL iBT",
+        "desc": "Internet-based Test"
+      },
+      "cefr": {
+        "name": "CEFR (B1–C1)",
+        "desc": "Reference framework"
+      }
+    },
+    "skillStep": {
+      "eyebrow": "Skills",
+      "title": "Which skills do you want to practice?",
+      "lead": "TOEIC starts with <strong>Reading & Listening</strong>. Speaking & Writing are coming soon.",
+      "hintEmpty": "Choose at least 1 skill to continue.",
+      "hintCount": "{count} skills selected — great!"
+    },
+    "skills": {
+      "reading": "Reading",
+      "listening": "Listening",
+      "speaking": "Speaking",
+      "writing": "Writing"
+    },
+    "levels": {
+      "0": {
+        "name": "Absolute beginner",
+        "desc": "Almost no prior study — starting from scratch."
+      },
+      "1": {
+        "name": "Beginner",
+        "desc": "Know a few words and simple sentences."
+      },
+      "2": {
+        "name": "Basic",
+        "desc": "Understand short sentences, simple conversation."
+      },
+      "3": {
+        "name": "Intermediate",
+        "desc": "Get the main idea, but still stumble on grammar."
+      },
+      "4": {
+        "name": "Upper",
+        "desc": "Handle most familiar situations well."
+      },
+      "5": {
+        "name": "Proficient",
+        "desc": "Confident with complex texts & conversations."
+      }
+    },
+    "assessStep": {
+      "title": "Where do you see yourself? 🌙",
+      "subtitle": "Be honest — Luna will pick the right lessons, not grade you.",
+      "sliderLabel": "Self-assess {skill}"
+    },
+    "test": {
+      "eyebrow": "Mini test · level placement",
+      "progress": "Question {current}/{total}",
+      "listenHeader": "Listen to the conversation",
+      "audioGenerating": "Generating audio for this conversation. Please try again in a moment.",
+      "readHeader": "Reading passage",
+      "grading": "Grading…",
+      "seeResult": "See results",
+      "nextQuestion": "Next question"
+    },
+    "convoTitle": "Conversation {n}",
+    "skip": {
+      "badge": "Skip the test",
+      "title": "We'll start nice and easy",
+      "lead": "Since you're just getting started, Luna places you at <strong>Starter level</strong> with foundational lessons. No test needed — just learn and level up gradually!"
+    },
+    "result": {
+      "eyebrow": "🎉 Your path is ready",
+      "scoreLabel": "Your estimated TOEIC score",
+      "message": "Awesome! Your {tier} path with daily lessons is ready. Continue to choose your study companion!"
+    },
+    "companionStep": {
+      "eyebrow": "AI companion",
+      "title": "Choose who learns with you",
+      "lead": "Each character has its own voice & personality. You can switch anytime.",
+      "suggested": "Suggested"
+    },
+    "chars": {
+      "luna": {
+        "name": "Luna",
+        "role": "Gentle · for beginners",
+        "persona": "Patient, takes small steps and always encourages."
+      },
+      "kai": {
+        "name": "Kai",
+        "role": "Energetic · conversation",
+        "persona": "Fun, learns through everyday situations."
+      },
+      "anna": {
+        "name": "Ms. Anna",
+        "role": "Serious · test technique",
+        "persona": "Precise grammar and exam-room tips."
+      },
+      "park": {
+        "name": "Prof. Park",
+        "role": "Humorous · long-lasting memory",
+        "persona": "Teaches vocabulary through unforgettable stories."
+      },
+      "grace": {
+        "name": "Grace",
+        "role": "Warm · listening practice",
+        "persona": "Speaks slowly and clearly — great when you're new to Listening."
+      }
+    },
+    "voice": {
+      "playing": "Playing",
+      "loading": "Loading…",
+      "preview": "Preview"
+    },
+    "cta": {
+      "continue": "Continue",
+      "start": "Start learning",
+      "saving": "Saving…"
+    },
+    "errors": {
+      "load": "Couldn't load setup data.",
+      "grade": "Couldn't grade the test, please try again.",
+      "noCert": "Certificate not loaded yet.",
+      "generic": "Something went wrong, please try again."
+    },
+    "guide": {
+      "name": "Luna",
+      "reopen": "Guide",
+      "reopenTitle": "Replay the guide",
+      "reopenAria": "Reopen Luna's guide",
+      "fab": "Ask Luna",
+      "dialogAria": "Guide from Luna",
+      "closeAria": "Skip the guide",
+      "counter": "Guide · {label}",
+      "stepCounter": "Step {step}/6",
+      "skip": "Skip guide",
+      "toast": "You can replay the guide anytime from <b>Profile</b>.",
+      "steps": {
+        "1": "Hi, I'm Luna 🌙 First, which certificate do you want to study for? TOEIC is available now, more coming soon.",
+        "2": "Pick the skill(s) you want to focus on. Beginners should start with Listening + Reading.",
+        "3": "Rate your own level for me — be honest, there's no right or wrong here!",
+        "4": "Answer a few quick questions so I can gauge your level. Take your time; mistakes are fine!",
+        "5": "Awesome! This is your starting point. Take a look, then let's pick your companion 🚀",
+        "6": "Last one — pick a companion you vibe with. You can preview their voice first!"
+      }
+    }
+  },
+  "player": {
+    "play": "Play",
+    "pause": "Pause",
+    "conversation": "Conversation",
+    "seekBar": "Audio seek bar",
+    "speedLabel": "Playback speed {speed}",
+    "changeSpeed": "Change speed",
+    "loopOff": "Turn off loop",
+    "loopOn": "Turn on continuous loop",
+    "loopActive": "Looping — tap to turn off",
+    "loopRepeat": "Loop continuously"
+  },
+  "home": {
+    "journeyMap": "Journey Map",
+    "subtitle": "TOEIC",
+    "subtitleWithChapter": "{chapter} · TOEIC",
+    "chapterProgress": "Chapter progress",
+    "welcomeBack": "Welcome back,",
+    "projectedToeic": "Projected TOEIC score",
+    "level": "Level {level}",
+    "xpProgress": "{current} / {total} XP",
+    "continueLearning": "Continue learning",
+    "questsToday": "Today's quests",
+    "dailyGoal": "Daily goal",
+    "dailyGoalMinutes": "{progress}/{target} min",
+    "loadError": "Couldn't load the home page.",
+    "retry": "Try again",
+    "quests": {
+      "lessons": "Complete {count} lessons today",
+      "xp": "Earn {xp} XP today",
+      "streak": "Keep your streak"
+    },
+    "greeting": {
+      "start": "Ready to learn? 🌙",
+      "day1": "Let's start today's streak! 🔥",
+      "streak": "{streak}-day streak — keep it going! 🔥"
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "summaryTitle": "Progress summary",
+    "detail": "Details",
+    "xpLabel": "{into}/{total} XP",
+    "levelPrefix": "Lv",
+    "streakLabel": "day streak",
+    "lessonsLabel": "lessons",
+    "logout": "Log out",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "groupPrefs": "Preferences",
+    "groupLearning": "Learning",
+    "groupSecurity": "Security",
+    "language": "Interface language",
+    "languageSub": "The app's display language",
+    "sound": "Sound",
+    "soundOn": "Sound effects are on",
+    "soundOff": "Sound effects are off",
+    "soundToggleAria": "Toggle sound",
+    "goal": "Daily goal",
+    "goalSub": "Study time you aim for (minutes)",
+    "companion": "Companion",
+    "companionSub": "Learning with {name}",
+    "guide": "Luna's guide",
+    "guideSub": "Replay the intro walkthrough",
+    "guideAction": "Replay",
+    "guideReset": "Luna's guide re-enabled",
+    "changePassword": "Change password",
+    "notif": "Notifications",
+    "notifSub": "Study & streak reminders",
+    "notifToggleAria": "Toggle notifications",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "comingSoon": "Feature coming soon",
+    "loggingOut": "Logging out…",
+    "errorTitle": "Couldn't load your profile",
+    "loadError": "The connection hiccuped. Give it another try!",
+    "retry": "Try again"
+  },
+  "characters": {
+    "title": "Characters",
+    "subtitle": "Choose your learning companion",
+    "companioning": "Your companion",
+    "allTitle": "All characters",
+    "count": "{n} companions",
+    "playVoice": "Preview voice",
+    "playing": "Playing…",
+    "playAria": "Preview {name}'s voice",
+    "select": "Select",
+    "selected": "Selected",
+    "changedTo": "Switched to {name}",
+    "footer": "Each character has its own voice & teaching style — switch anytime.",
+    "errorTitle": "Couldn't load the list",
+    "loadError": "The connection hiccuped. Give it another try!",
+    "retry": "Try again",
+    "meta": {
+      "luna": { "role": "Gentle · for beginners", "specialty": "Beginners", "persona": "Patient, takes small steps and always encourages." },
+      "kai": { "role": "Energetic · conversation", "specialty": "Communication", "persona": "Fun, learns through everyday situations." },
+      "anna": { "role": "Serious · technical", "specialty": "Grammar & exam tips", "persona": "Precise grammar and exam-room tips." },
+      "park": { "role": "Humorous · memorable", "specialty": "Vocabulary", "persona": "Teaches vocabulary through unforgettable stories." },
+      "grace": { "role": "Warm · listening", "specialty": "Listening", "persona": "Speaks slowly and clearly — great for new listeners." }
+    }
+  },
+  "celebration": {
+    "questTitle": "Quest complete",
+    "badgeTitle": "Badge unlocked!",
+    "levelTitle": "Level {level}!",
+    "levelSub": "Awesome! Keep the momentum going.",
+    "xp": "+{xp} XP",
+    "close": "Close"
+  },
+  "settings": {
+    "sound": "Sound",
+    "soundOn": "Turn sound on",
+    "soundOff": "Turn sound off"
+  },
+  "appnav": {
+    "nav": {
+      "learn": "Learn",
+      "progress": "Progress",
+      "character": "Character",
+      "profile": "Profile"
+    },
+    "aria": "Main navigation",
+    "companionTagline": "AI companion"
+  },
+  "journey": {
+    "youAreHere": "You are here",
+    "nodeAria": "{kind} {name} · {state}",
+    "nodes": {
+      "vocabulary": "Vocabulary",
+      "grammar": "Grammar",
+      "practiceTest": "Practice test",
+      "listening": "Listening",
+      "reading": "Reading",
+      "pronunciation": "Pronunciation",
+      "newQuestionType": "New question type",
+      "exercises": "Exercises",
+      "chapterChallenge": "Chapter challenge",
+      "rewardChest": "Reward chest"
+    },
+    "ariaKind": {
+      "lesson": "Lesson",
+      "checkpoint": "Chapter review",
+      "boss": "Chapter boss challenge",
+      "chest": "Reward chest",
+      "reward": "Reward"
+    },
+    "nodeType": {
+      "lesson": "Lesson",
+      "checkpoint": "Review",
+      "boss": "Boss",
+      "reward": "Reward"
+    },
+    "lockedHint": "Finish the previous lesson to unlock",
+    "chapterLabel": "Chapter {order}",
+    "empty": {
+      "title": "Your journey is being prepared",
+      "body": "Finish setup and Luna will build your learning map!",
+      "cta": "Finish setup"
+    },
+    "ariaState": {
+      "done": "completed",
+      "current": "in progress",
+      "locked": "locked"
+    },
+    "regions": {
+      "part33": "Part 3-3",
+      "completed": "Completed",
+      "chapter3Active": "Chapter 3 · in progress",
+      "foundation": "Foundation",
+      "part41": "Part 4-1",
+      "locked": "Locked",
+      "inProgress": "In progress",
+      "cleared": "Completed",
+      "upcoming": "Up next",
+      "current": "Current chapter"
+    },
+    "youAreHerePart": "You are here"
+  },
+  "progress": {
+    "title": "Progress",
+    "subtitle": "Track your TOEIC journey with {companion}",
+    "rangeAria": "Time range",
+    "weeks": "{weeks} weeks",
+    "cardEstimatedScore": "Estimated TOEIC score",
+    "scoreDelta": "▲ +30 vs last month",
+    "cardLevelXp": "Level & XP",
+    "levelPrefix": "Lv",
+    "cardCurrentStreak": "Current streak",
+    "days": "days",
+    "streakRecord": "Your record: {days} days",
+    "cardAvgAccuracy": "Avg. accuracy",
+    "accuracyDelta": "▲ +5% in 30 days",
+    "chartTitle": "Progress over time",
+    "chartSubtitle": "Average accuracy per week",
+    "chartAria": "Reading and Listening progress chart",
+    "legendReading": "Reading",
+    "legendListening": "Listening",
+    "readVsListen": "Reading vs Listening",
+    "currentAccuracy": "Current accuracy",
+    "skillReading": "Reading",
+    "skillListening": "Listening",
+    "lunaTip": "Your <strong>Listening</strong> is {n}% behind Reading. {companion} suggests practicing more <strong>Short talks</strong> this week!",
+    "trophiesTitle": "Badge collection",
+    "trophiesSubtitle": "Unlock achievements to complete the set",
+    "trophiesUnlocked": "{unlocked} / {total} unlocked",
+    "trophyFirstLesson": "First lesson",
+    "trophyStreak7": "7-day streak",
+    "trophy100XpDay": "100 XP in a day",
+    "trophyPerfectScore": "Perfect score",
+    "trophyReadingMaster": "Reading master",
+    "trophyListeningMaster": "Listening master",
+    "trophy1000Xp": "1,000 XP",
+    "trophyEarlyBird": "Early bird",
+    "trophyGrammarKing": "Grammar king",
+    "trophyChampion": "Champion",
+    "recentSessions": "Recent sessions",
+    "viewAll": "View all",
+    "sessionPresentPerfect": "Exercise · Present perfect tense",
+    "sessionOfficeVocab": "Vocabulary · Office topic",
+    "sessionPart5": "Practice · Part 5 Incomplete Sentences",
+    "sessionShortTalks": "Listening · Short talks",
+    "sessionSinglePassage": "Reading · Single passage",
+    "sessionDateToday": "Today · 09:12",
+    "sessionDateYesterday": "Yesterday · 20:40",
+    "sessionDate2DaysAgo": "2 days ago · 19:05",
+    "sessionDate3DaysAgo": "3 days ago · 21:30",
+    "sessionDate4DaysAgo": "4 days ago · 08:50",
+    "accuracyLabel": "accuracy",
+    "xpGain": "+{xp} XP",
+    "subtitleShort": "Track your TOEIC journey",
+    "rangeDays": "{days} days",
+    "lessonsDoneLabel": "{n} lessons completed",
+    "totalTimeLabel": "{min} min studied",
+    "chartSubtitleDaily": "Accuracy per day",
+    "skillAttempts": "{n} attempts",
+    "lunaTipGeneric": "Practise both Reading and Listening to improve faster and stay balanced!",
+    "emptyTitle": "No learning data yet",
+    "emptyBody": "Complete your first lesson to unlock your progress stats!",
+    "emptyCta": "Start learning",
+    "loadError": "Couldn't load progress.",
+    "retry": "Try again"
+  },
+  "meta": {
+    "appTitle": "Smartudy — Learn TOEIC with AI · Dark Gaming",
+    "appDesc": "Smartudy turns TOEIC prep into a daily game — an AI-built path, AI characters for Listening & Speaking, XP and streaks.",
+    "authTitle": "Log in · Smartudy",
+    "authDesc": "Log in or sign up to Smartudy and practice TOEIC with Luna.",
+    "homeTitle": "Journey Map · Smartudy",
+    "homeDesc": "Continue your TOEIC journey — lessons, daily quests and progress.",
+    "onboardingTitle": "Set up your path · Smartudy",
+    "onboardingDesc": "Answer a few questions so Luna can design a TOEIC path just for you.",
+    "progressTitle": "Progress · Smartudy",
+    "progressDesc": "Track your TOEIC journey — projected score, XP, streak, badges and recent sessions.",
+    "verifyTitle": "Verify email · Smartudy",
+    "verifyDesc": "Enter the 6-digit code sent to your email to finish signing up for Smartudy.",
+    "lessonTitle": "Lesson · Smartudy",
+    "lessonDesc": "Practice and get instant feedback with Luna.",
+    "charactersTitle": "Characters · Smartudy",
+    "charactersDesc": "Choose the AI companion for your TOEIC journey.",
+    "profileTitle": "Profile · Smartudy",
+    "profileDesc": "Manage your account, language, sound and study goal."
+  },
+  "lesson": {
+    "loadError": "Couldn't load the lesson. Please try again.",
+    "retry": "Try again",
+    "backAria": "Exit lesson",
+    "skill": {
+      "reading": "Reading",
+      "listening": "Listening"
+    },
+    "passageLabel": "Passage",
+    "highlight": "Highlight",
+    "action": {
+      "next": "Next question",
+      "submit": "Submit",
+      "submitting": "Grading...",
+      "check": "Check",
+      "seeResult": "See result"
+    },
+    "result": {
+      "eyebrow": "Lesson complete",
+      "title": "Well done!",
+      "summaryPerfect": "Perfect! You got all {total} questions right. Your reading is really coming along!",
+      "summaryGood": "You got {correct}/{total} right. Keep up the pace — Luna's right here with you!",
+      "statCorrect": "Correct",
+      "statXp": "XP earned",
+      "statStreak": "Day streak",
+      "levelUp": "Level {level} reached!",
+      "questsTitle": "Today's quests",
+      "reviewTitle": "Review answers",
+      "correctTag": "Correct",
+      "yourTag": "Your answer",
+      "feedbackCorrect": "Correct! 🎉",
+      "feedbackWrong": "Not quite",
+      "continueNext": "Next lesson",
+      "goHome": "Back home",
+      "titleListening": "Sharp ears!",
+      "summaryListeningPerfect": "Amazing! You got all {total} right. Your listening is really improving!",
+      "summaryListeningGood": "You got {correct}/{total} right. Daily listening practice pays off fast — Luna believes in you!"
+    },
+    "loadingTitle": "Preparing your lesson...",
+    "loadingHint": "Luna is putting the questions together",
+    "lockedMsg": "This lesson isn't unlocked yet. Finish the earlier ones first!",
+    "backToMap": "Back to map",
+    "exitConfirm": "You're in the middle of a lesson. Leaving will discard your current answers. Leave?",
+    "checking": "Checking...",
+    "listen": {
+      "statusReady": "Press play to start listening",
+      "statusPlaying": "Reading the conversation…",
+      "statusDone": "Finished playing",
+      "playCount": "Played {count}×",
+      "speed": "Speed",
+      "replay": "Replay",
+      "play": "Play",
+      "pause": "Pause",
+      "seek": "Seek audio",
+      "transcriptShow": "Show transcript",
+      "transcriptHide": "Hide transcript",
+      "transcriptLabel": "Transcript"
+    },
+    "exitTitle": "Leave the lesson?",
+    "exitBody": "You're in the middle of a lesson. Leaving will discard your current answers.",
+    "exitStay": "Keep going",
+    "exitLeave": "Leave"
+  }
+}

@@ -10,8 +10,9 @@ import (
 type NodeTemplate struct {
 	OrderIndex int
 	SkillID    *string
-	NodeType   string // lesson | checkpoint | boss
+	NodeType   string // lesson | checkpoint | boss | reward
 	Title      string
+	Topic      string // chapter theme; stored so the lesson flow can use it as the generation topic
 }
 
 type UnitTemplate struct {
@@ -29,6 +30,7 @@ type JourneyNode struct {
 	SkillID    *string
 	NodeType   string
 	Title      string
+	Topic      string
 }
 
 type JourneyUnit struct {
@@ -75,7 +77,7 @@ func (s *JourneyStore) ListUnits(ctx context.Context, certID string) ([]JourneyU
 	}
 
 	nRows, err := s.db.Query(ctx,
-		`SELECT n.id, n.unit_id, n.order_index, n.skill_id, n.node_type, n.title
+		`SELECT n.id, n.unit_id, n.order_index, n.skill_id, n.node_type, n.title, COALESCE(n.topic, '')
 		 FROM journey_nodes n
 		 JOIN journey_units u ON u.id = n.unit_id
 		 WHERE u.certificate_id = $1
@@ -86,7 +88,7 @@ func (s *JourneyStore) ListUnits(ctx context.Context, certID string) ([]JourneyU
 	defer nRows.Close()
 	for nRows.Next() {
 		var n JourneyNode
-		if err := nRows.Scan(&n.ID, &n.UnitID, &n.OrderIndex, &n.SkillID, &n.NodeType, &n.Title); err != nil {
+		if err := nRows.Scan(&n.ID, &n.UnitID, &n.OrderIndex, &n.SkillID, &n.NodeType, &n.Title, &n.Topic); err != nil {
 			return nil, err
 		}
 		if i, ok := idx[n.UnitID]; ok {
@@ -114,10 +116,14 @@ func (s *JourneyStore) CreateJourney(ctx context.Context, certID string, units [
 			return err
 		}
 		for _, n := range u.Nodes {
+			var topic any
+			if n.Topic != "" {
+				topic = n.Topic
+			}
 			if _, err := tx.Exec(ctx,
-				`INSERT INTO journey_nodes (unit_id, order_index, skill_id, node_type, title)
-				 VALUES ($1, $2, $3, $4, $5)`,
-				unitID, n.OrderIndex, n.SkillID, n.NodeType, n.Title); err != nil {
+				`INSERT INTO journey_nodes (unit_id, order_index, skill_id, node_type, title, topic)
+				 VALUES ($1, $2, $3, $4, $5, $6)`,
+				unitID, n.OrderIndex, n.SkillID, n.NodeType, n.Title, topic); err != nil {
 				return err
 			}
 		}

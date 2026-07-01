@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 *.local
+.test-token.txt
 
 # ---- Node / Next.js (frontend) ----
 node_modules/

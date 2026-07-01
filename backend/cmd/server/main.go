@@ -15,6 +15,7 @@ import (
 
 	"smartudy/backend/internal/aiservice"
 	"smartudy/backend/internal/auth"
+	"smartudy/backend/internal/captcha"
 	"smartudy/backend/internal/config"
 	"smartudy/backend/internal/handler"
 	"smartudy/backend/internal/mailer"
@@ -22,6 +23,7 @@ import (
 	"smartudy/backend/internal/ratelimit"
 	"smartudy/backend/internal/service"
 	"smartudy/backend/internal/store"
+	"smartudy/backend/internal/tts"
 )
 
 func main() {
@@ -54,12 +56,15 @@ func main() {
 	otpSvc := service.NewOTPService(otpStore, mail, service.OTPConfig{
 		TTL:         cfg.OTPTTL,
 		MaxAttempts: cfg.OTPMaxAttempts,
+		TestEmails:  cfg.OTPTestEmails,
+		TestCode:    cfg.OTPTestCode,
 	}, time.Now)
 	authSvc := service.NewAuthService(userStore, otpStore, otpSvc, jwtSvc, limiter, service.AuthConfig{
 		ResendCooldown: cfg.OTPResendCooldown,
 		MaxResendPerHr: cfg.OTPMaxResendPerHr,
 	}, time.Now)
-	authHandler := handler.NewAuthHandler(authSvc)
+	captchaVerifier := captcha.New(cfg.TurnstileSecretKey)
+	authHandler := handler.NewAuthHandler(authSvc, captchaVerifier, cfg.CaptchaEnabled)
 
 	// Onboarding wiring
 	profileStore := store.NewProfileStore(pg)
@@ -79,7 +84,30 @@ func main() {
 	homeSvc := service.NewHomeService(profileStore, refStore, statsStore, questsSvc, journeySvc, time.Now)
 	homeHandler := handler.NewHomeHandler(homeSvc, journeySvc)
 
-	log.Printf("mailer: %s | ai-service: %s", cfg.Mailer, cfg.AIServiceURL)
+	// Learning loop wiring (lesson fetch + submit/grade/reward)
+	lessonStore := store.NewLessonStore(pg)
+	analyticsStore := store.NewAnalyticsStore(pg)
+	badgeSvc := service.NewBadgeService(analyticsStore)
+	rewardCfg := service.RewardConfig{XPBase: cfg.XPBase, XPPerStar: cfg.XPPerStar, XPReward: cfg.XPReward, XPBossBonus: cfg.XPBossBonus}
+	lessonSvc := service.NewLessonService(aiClient, lessonStore, refStore, rewardCfg)
+	attemptSvc := service.NewAttemptService(lessonStore, journeyStore, badgeSvc, rewardCfg, time.Now)
+	lessonHandler := handler.NewLessonHandler(lessonSvc)
+	attemptHandler := handler.NewAttemptHandler(attemptSvc)
+
+	// Progress / analytics wiring
+	progressSvc := service.NewProgressService(analyticsStore, profileStore, refStore, badgeSvc, time.Now)
+	progressHandler := handler.NewProgressHandler(progressSvc)
+
+	// Profile settings wiring (Profile screen — editable prefs)
+	profileSvc := service.NewProfileService(profileStore)
+	profileHandler := handler.NewProfileHandler(profileSvc)
+
+	// Companion voice wiring (TTS preview + future Listening audio)
+	ttsClient := tts.New(cfg.TTSBaseURL, cfg.TTSTimeout)
+	companionSvc := service.NewCompanionService(refStore, profileStore, ttsClient, cfg.TTSPreviewSentence)
+	companionHandler := handler.NewCompanionHandler(companionSvc)
+
+	log.Printf("mailer: %s | ai-service: %s | tts: %s", cfg.Mailer, cfg.AIServiceURL, cfg.TTSBaseURL)
 
 	// --- Router ---
 	r := chi.NewRouter()
@@ -90,6 +118,12 @@ func main() {
 	r.Use(middleware.CORS(cfg.WebOrigin))
 
 	r.Get("/health", handler.Health)
+
+	// --- Companion list + voice preview (public: the FE plays the preview via an
+	// <audio> element, which can't attach an Authorization header) ---
+	r.Get("/companions", companionHandler.List)
+	r.Get("/companions/{slug}/preview-voice", companionHandler.PreviewVoice)
+	r.Post("/companions/{slug}/preview-voice", companionHandler.PreviewVoice)
 
 	// --- Auth routes (per-IP rate limited) ---
 	r.Route("/auth", func(ar chi.Router) {
@@ -105,7 +139,7 @@ func main() {
 
 	// --- Onboarding routes (all require a valid JWT) ---
 	r.Route("/onboarding", func(or chi.Router) {
-		or.Use(middleware.RequireAuth(jwtSvc))
+		or.Use(middleware.RequireAuth(jwtSvc, userStore))
 		or.Get("/status", onboardingHandler.Status)
 		or.Get("/options", onboardingHandler.Options)
 		or.Post("/target", onboardingHandler.SetTarget)
@@ -119,10 +153,15 @@ func main() {
 
 	// --- Home / journey routes (all require a valid JWT) ---
 	r.Group(func(pr chi.Router) {
-		pr.Use(middleware.RequireAuth(jwtSvc))
+		pr.Use(middleware.RequireAuth(jwtSvc, userStore))
 		pr.Get("/home", homeHandler.Home)
 		pr.Get("/journey", homeHandler.Journey)
 		pr.Get("/quests/today", homeHandler.QuestsToday)
+		pr.Get("/progress", progressHandler.Progress)
+		pr.Post("/me/daily-goal", profileHandler.SetDailyGoal)
+		pr.Get("/nodes/{node_id}/lesson", lessonHandler.Lesson)
+		pr.Post("/nodes/{node_id}/check", lessonHandler.Check)
+		pr.Post("/nodes/{node_id}/submit", attemptHandler.Submit)
 	})
 
 	addr := ":" + cfg.APIPort

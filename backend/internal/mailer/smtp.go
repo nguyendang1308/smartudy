@@ -1,7 +1,9 @@
 package mailer
 
 import (
+	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"mime"
 	"net/mail"
@@ -33,7 +35,7 @@ func NewSMTP(cfg config.Config) *SMTP {
 	}
 }
 
-func (s *SMTP) Send(to, subject, body string) error {
+func (s *SMTP) Send(to, subject, text, html string) error {
 	if s.host == "" {
 		return fmt.Errorf("smtp: SMTP_HOST is empty")
 	}
@@ -44,14 +46,16 @@ func (s *SMTP) Send(to, subject, body string) error {
 		auth = smtp.PlainAuth("", s.user, s.pass, s.host)
 	}
 
-	msg := buildMessage(s.from, to, subject, body)
+	msg := buildMessage(s.from, to, subject, text, html)
 	return smtp.SendMail(addr, auth, envelopeAddr(s.from), []string{to}, msg)
 }
 
 // buildMessage assembles an RFC 5322 message. The Subject is RFC 2047
-// encoded-word so non-ASCII (Vietnamese) renders correctly; the body is
-// base64 so 8-bit UTF-8 survives any SMTP server.
-func buildMessage(from, to, subject, body string) []byte {
+// encoded-word so non-ASCII (Vietnamese) renders correctly; bodies are base64
+// so 8-bit UTF-8 survives any SMTP server. When html is non-empty the message
+// is multipart/alternative (plain-text first, then HTML — clients render the
+// last part they understand).
+func buildMessage(from, to, subject, text, html string) []byte {
 	fromHeader := from
 	if a, err := mail.ParseAddress(from); err == nil {
 		fromHeader = a.String() // RFC 2047-encodes the display name when needed
@@ -67,10 +71,44 @@ func buildMessage(from, to, subject, body string) []byte {
 	b.WriteString("\r\nDate: ")
 	b.WriteString(time.Now().Format(time.RFC1123Z))
 	b.WriteString("\r\nMIME-Version: 1.0\r\n")
-	b.WriteString("Content-Type: text/plain; charset=\"UTF-8\"\r\n")
-	b.WriteString("Content-Transfer-Encoding: base64\r\n\r\n")
-	b.WriteString(wrap76(base64.StdEncoding.EncodeToString([]byte(body))))
+
+	if html == "" {
+		b.WriteString("Content-Type: text/plain; charset=\"UTF-8\"\r\n")
+		b.WriteString("Content-Transfer-Encoding: base64\r\n\r\n")
+		b.WriteString(wrap76(base64.StdEncoding.EncodeToString([]byte(text))))
+		return []byte(b.String())
+	}
+
+	boundary := randomBoundary()
+	b.WriteString("Content-Type: multipart/alternative; boundary=\"")
+	b.WriteString(boundary)
+	b.WriteString("\"\r\n\r\n")
+	writePart := func(contentType, payload string) {
+		b.WriteString("--")
+		b.WriteString(boundary)
+		b.WriteString("\r\nContent-Type: ")
+		b.WriteString(contentType)
+		b.WriteString("; charset=\"UTF-8\"\r\n")
+		b.WriteString("Content-Transfer-Encoding: base64\r\n\r\n")
+		b.WriteString(wrap76(base64.StdEncoding.EncodeToString([]byte(payload))))
+		b.WriteString("\r\n")
+	}
+	writePart("text/plain", text)
+	writePart("text/html", html)
+	b.WriteString("--")
+	b.WriteString(boundary)
+	b.WriteString("--\r\n")
 	return []byte(b.String())
+}
+
+// randomBoundary returns a MIME multipart boundary unlikely to collide with any
+// body content.
+func randomBoundary() string {
+	var buf [12]byte
+	if _, err := rand.Read(buf[:]); err != nil {
+		return "smt_alt_boundary_fixed"
+	}
+	return "smt_" + hex.EncodeToString(buf[:])
 }
 
 // wrap76 splits a base64 blob into CRLF-terminated 76-char lines (RFC 2045).

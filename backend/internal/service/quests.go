@@ -7,8 +7,10 @@ import (
 	"smartudy/backend/internal/store"
 )
 
-// QuestView is the client shape for a daily quest.
+// QuestView is the client shape for a daily quest. Code lets the client pick a
+// per-quest-type icon (e.g. daily_lessons_* → book, daily_xp_* → bolt).
 type QuestView struct {
+	Code      string `json:"code"`
 	Title     string `json:"title"`
 	RewardXP  int    `json:"reward_xp"`
 	Progress  int    `json:"progress"`
@@ -48,7 +50,7 @@ func (s *QuestsService) Today(ctx context.Context, userID string) ([]QuestView, 
 	}
 	out := make([]QuestView, len(rows))
 	for i, r := range rows {
-		out[i] = QuestView{Title: r.Title, RewardXP: r.RewardXP, Progress: r.Progress, Target: r.Target, Completed: r.Completed}
+		out[i] = QuestView{Code: r.Code, Title: r.Title, RewardXP: r.RewardXP, Progress: r.Progress, Target: r.Target, Completed: r.Completed}
 	}
 	return out, nil
 }

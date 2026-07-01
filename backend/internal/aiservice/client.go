@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 	"time"
 )
 
@@ -31,12 +30,13 @@ type ScriptLine struct {
 }
 
 // lessonContent is the subset of a generated lesson we use for placement: the
-// questions plus their source context (reading passage or listening script),
-// so the client can show what each question refers to.
+// questions plus their source material — a reading passage, or (for listening)
+// the dialogue script and the synthesized audio_url the client plays.
 type lessonContent struct {
 	Questions []Question   `json:"questions"`
 	Passage   string       `json:"passage"`
 	Script    []ScriptLine `json:"script"`
+	AudioURL  string       `json:"audio_url"`
 }
 
 // GenerateParams is the POST /generate request body (matches LessonParams).
@@ -46,7 +46,10 @@ type GenerateParams struct {
 	LevelRange   string `json:"level_range"`
 	Topic        string `json:"topic"`
 	NumQuestions int    `json:"num_questions"`
-	Seed         *int   `json:"seed,omitempty"`
+	// Difficulty hints the generator (easy|medium|hard). Driven by node type:
+	// lessons=medium, checkpoints=medium, bosses=hard. Omitted when empty.
+	Difficulty string `json:"difficulty,omitempty"`
+	Seed       *int   `json:"seed,omitempty"`
 }
 
 // GenerateResult is the parsed /generate response.
@@ -54,29 +57,23 @@ type GenerateResult struct {
 	ContentHash  string        `json:"content_hash"`
 	Provider     string        `json:"provider"`
 	FallbackUsed bool          `json:"fallback_used"`
+	AudioErr     bool          `json:"audio_error"`
 	Content      lessonContent `json:"content"`
 }
 
 // Questions returns the generated questions from a result.
 func (r *GenerateResult) Questions() []Question { return r.Content.Questions }
 
-// Context returns the source material the questions refer to: the reading
-// passage, or the listening dialogue rendered as "Speaker: line" rows.
-func (r *GenerateResult) Context() string {
-	if r.Content.Passage != "" {
-		return r.Content.Passage
-	}
-	if len(r.Content.Script) > 0 {
-		var b strings.Builder
-		for _, l := range r.Content.Script {
-			b.WriteString(l.Speaker)
-			b.WriteString(": ")
-			b.WriteString(l.Text)
-			b.WriteString("\n")
-		}
-		return strings.TrimRight(b.String(), "\n")
-	}
-	return ""
+// Passage returns the reading passage (empty for listening lessons).
+func (r *GenerateResult) Passage() string { return r.Content.Passage }
+
+// AudioURL returns the synthesized listening audio (empty if none/failed).
+func (r *GenerateResult) AudioURL() string { return r.Content.AudioURL }
+
+// AudioError reports that a listening lesson came back without usable audio
+// (either the service flagged it, or a script exists but no URL was produced).
+func (r *GenerateResult) AudioError() bool {
+	return r.AudioErr || (len(r.Content.Script) > 0 && r.Content.AudioURL == "")
 }
 
 // Client calls the ai-service.

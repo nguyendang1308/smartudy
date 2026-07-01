@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { AuthGuard } from "@/components/AuthGuard";
 import { HomeJourney } from "@/components/home/HomeJourney";
 
-export const metadata: Metadata = {
-  title: "Bản đồ hành trình · Smartudy",
-  description: "Tiếp tục hành trình học TOEIC của bạn — bài học, nhiệm vụ hằng ngày và tiến độ.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return { title: t("homeTitle"), description: t("homeDesc") };
+}
 
 export default function HomePage() {
   return (

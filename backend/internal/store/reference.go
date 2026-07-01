@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -23,7 +24,9 @@ type Skill struct {
 	Active bool   `json:"active"`
 }
 
-// Companion is a row in ai_companions (the fields onboarding needs).
+// Companion is a row in ai_companions (the public fields onboarding needs).
+// voice_profile is intentionally NOT here so it never leaks via JSON responses;
+// read it via the *Voice lookups below.
 type Companion struct {
 	ID        string  `json:"id"`
 	Slug      string  `json:"slug"`
@@ -31,6 +34,34 @@ type Companion struct {
 	Persona   *string `json:"persona"`
 	AvatarURL *string `json:"avatar_url"`
 	SortOrder int     `json:"sort_order"`
+}
+
+// VoiceProfile is the parsed ai_companions.voice_profile jsonb
+// ({engine, voice, lang, speed}). Speed defaults to 1.0 when missing.
+type VoiceProfile struct {
+	Engine string  `json:"engine"`
+	Voice  string  `json:"voice"`
+	Lang   string  `json:"lang"`
+	Speed  float64 `json:"speed"`
+}
+
+// parseVoiceProfile turns the jsonb column into a *VoiceProfile, returning nil
+// for NULL / empty / "{}" / unparseable / voiceless values (i.e. "not seeded").
+func parseVoiceProfile(raw []byte) *VoiceProfile {
+	if len(raw) == 0 {
+		return nil
+	}
+	var vp VoiceProfile
+	if err := json.Unmarshal(raw, &vp); err != nil {
+		return nil
+	}
+	if vp.Voice == "" {
+		return nil
+	}
+	if vp.Speed == 0 {
+		vp.Speed = 1.0
+	}
+	return &vp
 }
 
 // Band is a row in toeic_bands.
@@ -146,6 +177,32 @@ func (s *ReferenceStore) GetCompanion(ctx context.Context, id string) (*Companio
 		return nil, err
 	}
 	return &c, nil
+}
+
+// GetCompanionBySlug returns a companion + its parsed voice profile (nil if the
+// voice hasn't been seeded) by slug.
+func (s *ReferenceStore) GetCompanionBySlug(ctx context.Context, slug string) (*Companion, *VoiceProfile, error) {
+	return s.companionWithVoice(ctx, `WHERE slug = $1`, slug)
+}
+
+// GetCompanionVoice returns a companion + its parsed voice profile by id.
+func (s *ReferenceStore) GetCompanionVoice(ctx context.Context, id string) (*Companion, *VoiceProfile, error) {
+	return s.companionWithVoice(ctx, `WHERE id = $1`, id)
+}
+
+func (s *ReferenceStore) companionWithVoice(ctx context.Context, where, arg string) (*Companion, *VoiceProfile, error) {
+	var c Companion
+	var vpRaw []byte
+	err := s.db.QueryRow(ctx,
+		`SELECT id, slug, name, persona, avatar_url, sort_order, voice_profile FROM ai_companions `+where, arg).
+		Scan(&c.ID, &c.Slug, &c.Name, &c.Persona, &c.AvatarURL, &c.SortOrder, &vpRaw)
+	if err == pgx.ErrNoRows {
+		return nil, nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return &c, parseVoiceProfile(vpRaw), nil
 }
 
 // GetBandByMinMax looks up a band by its exact score range.

@@ -179,6 +179,43 @@ make migrate | migrate-down
 make help
 ```
 
+## Placement test — contract (Reading + Listening)
+
+`POST /onboarding/placement-test` sinh đề cho các kỹ năng đã chọn và trả về theo
+**section** (đồng nhất cho mọi kỹ năng). Đáp án (`answer_index`) chỉ lưu server-side,
+KHÔNG gửi cho client.
+
+```jsonc
+{
+  "test_id": "uuid",
+  "fallback_used": false,
+  "sections": [
+    { "skill": "reading",
+      "passage": "…đoạn đọc…",
+      "questions": [ { "id": "reading-1", "prompt": "…", "options": ["…","…","…","…"] } ] },
+    { "skill": "listening",
+      "audio_url": "https://minio/…clip.mp3",   // phát audio này rồi hiện câu hỏi như Reading
+      "audio_error": false,                       // true => audio chưa tạo được, hiện "đang tạo audio, thử lại"
+      "questions": [ { "id": "listening-1", "prompt": "…", "options": ["…","…","…","…"] } ] }
+  ]
+}
+```
+
+- Mỗi lần gọi `/generate` (tối đa 6 câu) tạo **một section**; band cao (>6 câu/kỹ năng)
+  sẽ có nhiều section cùng kỹ năng, mỗi section một passage/audio riêng.
+- **Listening**: ai-service `POST /generate (skill=listening)` tự sinh script rồi gọi
+  TTS (`{TTS_BASE_URL}/tts/store`, giọng `TTS_DEFAULT_VOICE`) gắn vào `audio_url`. TTS lỗi
+  → `audio_url=null` + `audio_error=true`, KHÔNG làm sập request.
+- **FE**: section listening phát `audio_url` (thẻ `<audio controls>`) rồi hiện trắc nghiệm
+  giống Reading; nếu `audio_error` thì hiện thông báo tạo audio.
+
+`POST /onboarding/placement-test/submit` nhận `answers: [{question_id, choice_index}]`
+(gộp mọi section), chấm theo % tổng tất cả câu (Reading + Listening), map ra band
+(≥70% giữ band dự kiến, <70% hạ 1 bậc) và cập nhật `user_profiles.current_band`.
+
+ai-service env liên quan: `TTS_BASE_URL`, `TTS_DEFAULT_VOICE` (mặc định `af_heart`),
+`TTS_TIMEOUT_MS`.
+
 ## Tiêu chí hoàn thành (self-check)
 
 - [x] `docker compose -f infra/docker-compose.yml up -d` → Postgres + Redis + MinIO.

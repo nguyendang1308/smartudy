@@ -14,37 +14,55 @@ import (
 
 // ----- placement payload (persisted server-side, includes answers) -----
 
+// storedQuestion is one MCQ with its correct answer (kept server-side, never
+// sent to the client during a test).
 type storedQuestion struct {
 	ID          string   `json:"id"`
-	SkillID     string   `json:"skill_id"`
-	SkillCode   string   `json:"skill_code"`
 	Prompt      string   `json:"prompt"`
 	Options     []string `json:"options"`
 	AnswerIndex int      `json:"answer_index"`
-	// Context is the reading passage / listening transcript the question refers
-	// to (shared across the questions generated together).
-	Context string `json:"context"`
+}
+
+// storedSection groups the questions from one /generate batch with their source
+// material: a reading passage, or (for listening) the synthesized audio_url.
+type storedSection struct {
+	Skill      string           `json:"skill"`    // "reading" | "listening"
+	SkillID    string           `json:"skill_id"` // reference skill id
+	Passage    string           `json:"passage,omitempty"`
+	AudioURL   string           `json:"audio_url,omitempty"`
+	AudioError bool             `json:"audio_error,omitempty"`
+	Questions  []storedQuestion `json:"questions"`
 }
 
 type placementPayload struct {
-	BandLevelCode string           `json:"band_level_code"`
-	LevelRange    string           `json:"level_range"`
-	Questions     []storedQuestion `json:"questions"`
+	BandLevelCode string          `json:"band_level_code"`
+	LevelRange    string          `json:"level_range"`
+	Sections      []storedSection `json:"sections"`
 }
+
+// ----- answer-free client view (grouped into sections) -----
 
 // ClientQuestion is the answer-free shape returned to the browser.
 type ClientQuestion struct {
 	ID      string   `json:"id"`
-	SkillID string   `json:"skill_id"`
 	Prompt  string   `json:"prompt"`
 	Options []string `json:"options"`
-	Context string   `json:"context"` // passage / transcript the question is about
 }
 
-// PlacementTest is the GenerateTest result.
+// ClientSection is one section as the client sees it: a passage (reading) or an
+// audio_url (listening) plus its answer-free questions.
+type ClientSection struct {
+	Skill      string           `json:"skill"`
+	Passage    string           `json:"passage,omitempty"`
+	AudioURL   string           `json:"audio_url,omitempty"`
+	AudioError bool             `json:"audio_error,omitempty"`
+	Questions  []ClientQuestion `json:"questions"`
+}
+
+// PlacementTest is the GenerateTest result (client-facing).
 type PlacementTest struct {
 	TestID       string
-	Questions    []ClientQuestion
+	Sections     []ClientSection
 	FallbackUsed bool
 }
 
@@ -94,6 +112,7 @@ var placementTopics = map[string][]string{
 const maxGenCalls = 6 // safety cap on /generate calls per skill
 
 // genJob is a single /generate call (one batch of questions for one skill).
+// Each batch becomes one section in the test.
 type genJob struct {
 	skillIdx int
 	skill    store.Skill
@@ -103,26 +122,40 @@ type genJob struct {
 }
 
 // GenerateTest assembles a placement test for the chosen skills at the expected
-// band, persists it (with answers) and returns the answer-free questions.
+// band, persists it (with answers) and returns the answer-free sections.
 //
 // Each skill needs questionsPerSkill questions; since /generate caps at 6 per
 // call, the work is split into batch jobs that run with bounded concurrency
-// (s.concurrency). Total latency drops from sum-of-calls toward slowest-call.
+// (s.concurrency). Each batch yields one section carrying its own source
+// material — a reading passage, or a synthesized listening audio_url.
 func (s *PlacementService) GenerateTest(
 	ctx context.Context,
 	userID, certCode, levelRange, bandLevelCode string,
 	skills []store.Skill,
 	questionsPerSkill int,
 ) (*PlacementTest, error) {
-	// Fallback: no ai-service configured -> instant sample bank, no LLM calls.
+	// Fallback: no ai-service configured -> instant sample bank, no LLM/TTS calls.
 	if !s.ai.Configured() {
-		var stored []storedQuestion
+		var sections []storedSection
 		for _, sk := range skills {
+			stored := make([]storedQuestion, 0, questionsPerSkill)
 			for n, q := range fallbackQuestions(sk.Code, questionsPerSkill) {
-				stored = append(stored, newStored(sk, n, q, ""))
+				stored = append(stored, storedQuestion{
+					ID:          fmt.Sprintf("%s-%d", sk.Code, n+1),
+					Prompt:      q.Prompt,
+					Options:     q.Options,
+					AnswerIndex: q.AnswerIndex,
+				})
 			}
+			sec := storedSection{Skill: sk.Code, SkillID: sk.ID, Questions: stored}
+			// Sample bank has no passage/audio; flag listening so the client can
+			// show "audio unavailable" rather than a broken player.
+			if sk.Code == "listening" {
+				sec.AudioError = true
+			}
+			sections = append(sections, sec)
 		}
-		return s.persist(ctx, userID, bandLevelCode, levelRange, stored, true)
+		return s.persist(ctx, userID, bandLevelCode, levelRange, sections, true)
 	}
 
 	// Build batch jobs across all skills.
@@ -140,24 +173,18 @@ func (s *PlacementService) GenerateTest(
 		}
 	}
 
-	// Run jobs with bounded concurrency; results indexed by job order. Each job
-	// yields its questions and the shared context (passage/transcript) they came
-	// from.
-	type batchResult struct {
-		questions []aiservice.Question
-		context   string
-	}
-	results := make([]batchResult, len(jobs))
+	// Run jobs with bounded concurrency; results indexed by job order.
+	results := make([]*aiservice.GenerateResult, len(jobs))
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(s.concurrency)
 	for i := range jobs {
 		i, jb := i, jobs[i]
 		g.Go(func() error {
-			qs, qctx, err := s.oneBatch(gctx, certCode, jb.skill.Code, levelRange, jb.n, jb.seed, jb.topic)
+			res, err := s.oneBatch(gctx, certCode, jb.skill.Code, levelRange, jb.n, jb.seed, jb.topic)
 			if err != nil {
 				return err
 			}
-			results[i] = batchResult{questions: qs, context: qctx}
+			results[i] = res
 			return nil
 		})
 	}
@@ -165,45 +192,44 @@ func (s *PlacementService) GenerateTest(
 		return nil, ErrAIUnavailable
 	}
 
-	// Reassemble per skill (job order preserved), trim to target, number ids.
-	type qWithCtx struct {
-		q   aiservice.Question
-		ctx string
-	}
-	bySkill := make([][]qWithCtx, len(skills))
+	// One section per batch (job order preserved). Question ids continue per
+	// skill across its batches (reading-1..reading-10); trim to the target.
+	perSkill := make([]int, len(skills))
+	var sections []storedSection
 	for i, jb := range jobs {
-		for _, q := range results[i].questions {
-			bySkill[jb.skillIdx] = append(bySkill[jb.skillIdx], qWithCtx{q: q, ctx: results[i].context})
+		res := results[i]
+		need := questionsPerSkill - perSkill[jb.skillIdx]
+		if need <= 0 {
+			continue
 		}
-	}
-	var stored []storedQuestion
-	for si, sk := range skills {
-		items := bySkill[si]
-		if len(items) > questionsPerSkill {
-			items = items[:questionsPerSkill]
+		qs := res.Questions()
+		if len(qs) > need {
+			qs = qs[:need]
 		}
-		for n, it := range items {
-			stored = append(stored, newStored(sk, n, it.q, it.ctx))
+		stored := make([]storedQuestion, 0, len(qs))
+		for _, q := range qs {
+			perSkill[jb.skillIdx]++
+			stored = append(stored, storedQuestion{
+				ID:          fmt.Sprintf("%s-%d", jb.skill.Code, perSkill[jb.skillIdx]),
+				Prompt:      q.Prompt,
+				Options:     q.Options,
+				AnswerIndex: q.AnswerIndex,
+			})
 		}
+		sec := storedSection{Skill: jb.skill.Code, SkillID: jb.skill.ID, Questions: stored}
+		if jb.skill.Code == "listening" {
+			sec.AudioURL = res.AudioURL()
+			sec.AudioError = res.AudioError()
+		} else {
+			sec.Passage = res.Passage()
+		}
+		sections = append(sections, sec)
 	}
-	return s.persist(ctx, userID, bandLevelCode, levelRange, stored, false)
-}
-
-func newStored(sk store.Skill, n int, q aiservice.Question, context string) storedQuestion {
-	return storedQuestion{
-		ID:          fmt.Sprintf("%s-%d", sk.Code, n+1),
-		SkillID:     sk.ID,
-		SkillCode:   sk.Code,
-		Prompt:      q.Prompt,
-		Options:     q.Options,
-		AnswerIndex: q.AnswerIndex,
-		Context:     context,
-	}
+	return s.persist(ctx, userID, bandLevelCode, levelRange, sections, false)
 }
 
 // oneBatch makes a single /generate call (one retry, then give up -> 502).
-// Returns the questions plus their shared source context.
-func (s *PlacementService) oneBatch(ctx context.Context, certCode, skillCode, levelRange string, n, seed int, topic string) ([]aiservice.Question, string, error) {
+func (s *PlacementService) oneBatch(ctx context.Context, certCode, skillCode, levelRange string, n, seed int, topic string) (*aiservice.GenerateResult, error) {
 	sd := seed
 	params := aiservice.GenerateParams{
 		Cert: certCode, Skill: skillCode, LevelRange: levelRange,
@@ -212,15 +238,15 @@ func (s *PlacementService) oneBatch(ctx context.Context, certCode, skillCode, le
 	res, err := s.ai.Generate(ctx, params)
 	if err != nil {
 		if res, err = s.ai.Generate(ctx, params); err != nil {
-			return nil, "", err
+			return nil, err
 		}
 	}
-	return res.Questions(), res.Context(), nil
+	return res, nil
 }
 
 // persist stores the test payload (with answers) and returns the answer-free view.
-func (s *PlacementService) persist(ctx context.Context, userID, bandLevelCode, levelRange string, stored []storedQuestion, fallbackUsed bool) (*PlacementTest, error) {
-	payload := placementPayload{BandLevelCode: bandLevelCode, LevelRange: levelRange, Questions: stored}
+func (s *PlacementService) persist(ctx context.Context, userID, bandLevelCode, levelRange string, sections []storedSection, fallbackUsed bool) (*PlacementTest, error) {
+	payload := placementPayload{BandLevelCode: bandLevelCode, LevelRange: levelRange, Sections: sections}
 	blob, err := json.Marshal(payload)
 	if err != nil {
 		return nil, err
@@ -229,22 +255,34 @@ func (s *PlacementService) persist(ctx context.Context, userID, bandLevelCode, l
 	if err != nil {
 		return nil, err
 	}
-	return &PlacementTest{TestID: testID, Questions: clientQuestions(stored), FallbackUsed: fallbackUsed}, nil
+	return &PlacementTest{TestID: testID, Sections: clientSections(sections), FallbackUsed: fallbackUsed}, nil
 }
 
-// clientQuestions strips the answers, keeping the context the question refers to.
-func clientQuestions(stored []storedQuestion) []ClientQuestion {
-	client := make([]ClientQuestion, len(stored))
-	for i, q := range stored {
-		client[i] = ClientQuestion{ID: q.ID, SkillID: q.SkillID, Prompt: q.Prompt, Options: q.Options, Context: q.Context}
+// clientSections strips the answers, keeping the per-section source material.
+func clientSections(sections []storedSection) []ClientSection {
+	out := make([]ClientSection, len(sections))
+	for i, sec := range sections {
+		cq := make([]ClientQuestion, len(sec.Questions))
+		for j, q := range sec.Questions {
+			cq[j] = ClientQuestion{ID: q.ID, Prompt: q.Prompt, Options: q.Options}
+		}
+		out[i] = ClientSection{
+			Skill:      sec.Skill,
+			Passage:    sec.Passage,
+			AudioURL:   sec.AudioURL,
+			AudioError: sec.AudioError,
+			Questions:  cq,
+		}
 	}
-	return client
+	return out
 }
 
-// ExistingTest returns the user's latest un-submitted test if it matches the
-// expected band (so re-entering the step doesn't spam the LLM). Returns nil
-// when there is none or the band changed (caller should generate a fresh one).
-func (s *PlacementService) ExistingTest(ctx context.Context, userID, bandLevelCode string) (*PlacementTest, error) {
+// ExistingTest returns the user's latest un-submitted test if it still matches
+// the expected band AND the exact set of skills to test (so re-entering the step
+// doesn't spam the LLM/TTS). Returns nil — meaning "generate a fresh one" — when
+// there is none, the band changed, or the chosen skills changed (e.g. the user
+// lowered a skill below the test threshold).
+func (s *PlacementService) ExistingTest(ctx context.Context, userID, bandLevelCode string, wantSkills []string) (*PlacementTest, error) {
 	row, err := s.placement.LatestUnsubmitted(ctx, userID)
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, nil
@@ -256,15 +294,44 @@ func (s *PlacementService) ExistingTest(ctx context.Context, userID, bandLevelCo
 	if err := json.Unmarshal(row.Payload, &payload); err != nil {
 		return nil, nil // corrupt -> regenerate
 	}
-	if payload.BandLevelCode != bandLevelCode {
-		return nil, nil // self-assessment changed -> regenerate
+	if payload.BandLevelCode != bandLevelCode || len(payload.Sections) == 0 {
+		return nil, nil // band changed or old/empty payload -> regenerate
 	}
-	return &PlacementTest{TestID: row.ID, Questions: clientQuestions(payload.Questions), FallbackUsed: false}, nil
+	if !sameSkillSet(payload.Sections, wantSkills) {
+		return nil, nil // skill selection changed -> regenerate
+	}
+	return &PlacementTest{TestID: row.ID, Sections: clientSections(payload.Sections), FallbackUsed: false}, nil
 }
 
-// gradeAnswers counts correct answers against the stored questions. total is
-// the number of questions in the test (unanswered/extra answers count as
-// wrong); duplicate answers for the same question are ignored after the first.
+// sameSkillSet reports whether the distinct skills across the stored sections
+// equal the wanted skill set (order-independent).
+func sameSkillSet(sections []storedSection, want []string) bool {
+	have := map[string]bool{}
+	for _, sec := range sections {
+		have[sec.Skill] = true
+	}
+	if len(have) != len(uniqueStrings(want)) {
+		return false
+	}
+	for _, w := range want {
+		if !have[w] {
+			return false
+		}
+	}
+	return true
+}
+
+func uniqueStrings(xs []string) map[string]bool {
+	m := make(map[string]bool, len(xs))
+	for _, x := range xs {
+		m[x] = true
+	}
+	return m
+}
+
+// gradeAnswers counts correct answers against the stored questions. total is the
+// number of questions in the test (unanswered/extra answers count as wrong);
+// duplicate answers for the same question are ignored after the first.
 func gradeAnswers(questions []storedQuestion, answers []SubmittedAnswer) (correct, total int) {
 	answerByID := make(map[string]int, len(questions))
 	for _, q := range questions {
@@ -284,8 +351,8 @@ func gradeAnswers(questions []storedQuestion, answers []SubmittedAnswer) (correc
 	return correct, total
 }
 
-// ScoreTest grades a submission against the stored answers and persists the
-// result band + score. Returns the placed band details.
+// ScoreTest grades a submission against the stored answers (across all sections)
+// and persists the result band + score. Returns the placed band details.
 func (s *PlacementService) ScoreTest(ctx context.Context, userID, testID string, answers []SubmittedAnswer) (*PlacementResult, error) {
 	row, err := s.placement.Get(ctx, testID, userID)
 	if err == store.ErrNotFound {
@@ -300,7 +367,13 @@ func (s *PlacementService) ScoreTest(ctx context.Context, userID, testID string,
 		return nil, err
 	}
 
-	correct, total := gradeAnswers(payload.Questions, answers)
+	// Grade every question across both Reading and Listening sections.
+	var all []storedQuestion
+	for _, sec := range payload.Sections {
+		all = append(all, sec.Questions...)
+	}
+
+	correct, total := gradeAnswers(all, answers)
 	pct := ScorePercent(correct, total)
 	finalLevel := FinalBand(payload.BandLevelCode, pct)
 

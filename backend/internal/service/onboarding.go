@@ -214,7 +214,9 @@ func (s *OnboardingService) SubmitSelfAssessment(ctx context.Context, userID str
 	return &SelfAssessmentResult{NeedTest: plan.NeedTest, ExpectedBand: eb, QuestionsPerSkill: plan.QuestionsPerSkill}, nil
 }
 
-// chosenSkills returns the user's self-assessed skills that are still active.
+// chosenSkills returns the active skills the user self-rated at or above the
+// test threshold (MinSelfScoreForTest). Skills rated below it are skipped, so a
+// learner who rates Reading 0 and Listening 3 only gets a Listening mini-test.
 func (s *OnboardingService) chosenSkills(ctx context.Context, userID string) ([]store.Skill, error) {
 	self, err := s.profiles.ListSelfAssessments(ctx, userID)
 	if err != nil {
@@ -222,6 +224,9 @@ func (s *OnboardingService) chosenSkills(ctx context.Context, userID string) ([]
 	}
 	var skills []store.Skill
 	for _, a := range self {
+		if a.Score < MinSelfScoreForTest {
+			continue // self-rated too low → no mini-test for this skill
+		}
 		sk, err := s.ref.GetSkill(ctx, a.SkillID)
 		if err != nil {
 			continue
@@ -265,14 +270,7 @@ func (s *OnboardingService) GeneratePlacement(ctx context.Context, userID string
 	}
 	levelRange := fmt.Sprintf("%d-%d", band.MinScore, band.MaxScore)
 
-	// Reuse an un-submitted test for the same band instead of regenerating
-	// (avoids spamming the LLM when the user re-enters the step).
-	if existing, err := s.placement.ExistingTest(ctx, userID, plan.LevelCode); err != nil {
-		return nil, err
-	} else if existing != nil {
-		return existing, nil
-	}
-
+	// Only skills self-rated at/above the test threshold are tested.
 	skills, err := s.chosenSkills(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -280,6 +278,20 @@ func (s *OnboardingService) GeneratePlacement(ctx context.Context, userID string
 	if len(skills) == 0 {
 		return nil, ErrNoAssessment
 	}
+	skillCodes := make([]string, len(skills))
+	for i, sk := range skills {
+		skillCodes[i] = sk.Code
+	}
+
+	// Reuse an un-submitted test only if both the band AND the skill set still
+	// match (avoids spamming the LLM/TTS on re-entry, but regenerates when the
+	// learner changed their self-assessment).
+	if existing, err := s.placement.ExistingTest(ctx, userID, plan.LevelCode, skillCodes); err != nil {
+		return nil, err
+	} else if existing != nil {
+		return existing, nil
+	}
+
 	return s.placement.GenerateTest(ctx, userID, cert.Code, levelRange, plan.LevelCode, skills, plan.QuestionsPerSkill)
 }
 
@@ -361,7 +373,7 @@ func (s *OnboardingService) Complete(ctx context.Context, userID string) (*Compl
 		return nil, err
 	}
 
-	firstNode, err := s.scaffoldJourney(ctx, userID, *prof.TargetCertificateID, *prof.CurrentBand)
+	firstNode, err := s.BuildJourneyForBand(ctx, userID, *prof.TargetCertificateID, *prof.CurrentBand)
 	if err != nil {
 		return nil, err
 	}

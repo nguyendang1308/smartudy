@@ -144,10 +144,10 @@ type captureMailer struct {
 	sends    int
 }
 
-func (m *captureMailer) Send(_, _, body string) error {
+func (m *captureMailer) Send(_, _, text, _ string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.lastBody = body
+	m.lastBody = text
 	m.sends++
 	return nil
 }

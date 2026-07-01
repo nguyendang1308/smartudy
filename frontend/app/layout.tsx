@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Be_Vietnam_Pro, Space_Grotesk } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { CelebrationProvider } from "@/components/celebration/Celebration";
 import "./globals.css";
 
 // Fonts (next/font/google), exposed as CSS variables consumed by globals.css:
@@ -27,23 +30,29 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Smartudy — Luyện TOEIC cùng AI · Dark Gaming",
-  description:
-    "Smartudy biến việc luyện thi TOEIC thành cuộc chơi mỗi ngày — lộ trình do AI tạo, nhân vật AI luyện Nghe & Nói, XP và streak.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return { title: t("appTitle"), description: t("appDesc") };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Cookie-driven locale (no i18n routing). messages come from i18n/request.ts.
+  const locale = await getLocale();
+  const messages = await getMessages();
   return (
     <html
-      lang="vi"
+      lang={locale}
       className={`${jakarta.variable} ${beVietnam.variable} ${spaceGrotesk.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <CelebrationProvider>{children}</CelebrationProvider>
+        </NextIntlClientProvider>
+      </body>
     </html>
   );
 }

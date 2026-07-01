@@ -3,9 +3,12 @@ package handler
 import (
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"strconv"
+	"strings"
 
+	"smartudy/backend/internal/captcha"
 	"smartudy/backend/internal/httpx"
 	"smartudy/backend/internal/service"
 	"smartudy/backend/internal/store"
@@ -13,11 +16,44 @@ import (
 
 // AuthHandler exposes the registration / OTP / login endpoints.
 type AuthHandler struct {
-	auth *service.AuthService
+	auth           *service.AuthService
+	captcha        *captcha.Verifier
+	captchaEnabled bool
 }
 
-func NewAuthHandler(auth *service.AuthService) *AuthHandler {
-	return &AuthHandler{auth: auth}
+func NewAuthHandler(auth *service.AuthService, cap *captcha.Verifier, captchaEnabled bool) *AuthHandler {
+	return &AuthHandler{auth: auth, captcha: cap, captchaEnabled: captchaEnabled}
+}
+
+// clientIP extracts the caller's IP for Turnstile (honors X-Forwarded-For set by
+// Cloudflare / a reverse proxy; falls back to RemoteAddr).
+func clientIP(r *http.Request) string {
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		return strings.TrimSpace(strings.Split(xff, ",")[0])
+	}
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+	return r.RemoteAddr
+}
+
+// captchaOK verifies the Turnstile token (when CAPTCHA_ENABLED). On a missing or
+// failing token it writes 400 captcha_failed and returns false — call BEFORE any
+// business logic. Works alongside the Redis rate-limiter, not instead of it.
+func (h *AuthHandler) captchaOK(w http.ResponseWriter, r *http.Request, token string) bool {
+	if !h.captchaEnabled {
+		return true
+	}
+	if token == "" {
+		httpx.Error(w, http.StatusBadRequest, "captcha_failed", "Vui lòng hoàn thành xác minh chống bot.")
+		return false
+	}
+	ok, err := h.captcha.Verify(r.Context(), token, clientIP(r))
+	if err != nil || !ok {
+		httpx.Error(w, http.StatusBadRequest, "captcha_failed", "Xác minh chống bot thất bại, vui lòng thử lại.")
+		return false
+	}
+	return true
 }
 
 // userDTO is the public shape of a user in responses.
@@ -43,15 +79,19 @@ func decode(w http.ResponseWriter, r *http.Request, dst any) bool {
 }
 
 type registerReq struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
-	Name     string `json:"name"`
+	Email          string `json:"email"`
+	Password       string `json:"password"`
+	Name           string `json:"name"`
+	TurnstileToken string `json:"turnstileToken"`
 }
 
 // Register handles POST /auth/register.
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req registerReq
 	if !decode(w, r, &req) {
+		return
+	}
+	if !h.captchaOK(w, r, req.TurnstileToken) {
 		return
 	}
 	email, err := h.auth.Register(r.Context(), req.Email, req.Password, req.Name)
@@ -88,13 +128,17 @@ func (h *AuthHandler) VerifyOTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type emailReq struct {
-	Email string `json:"email"`
+	Email          string `json:"email"`
+	TurnstileToken string `json:"turnstileToken"`
 }
 
 // ResendOTP handles POST /auth/resend-otp.
 func (h *AuthHandler) ResendOTP(w http.ResponseWriter, r *http.Request) {
 	var req emailReq
 	if !decode(w, r, &req) {
+		return
+	}
+	if !h.captchaOK(w, r, req.TurnstileToken) {
 		return
 	}
 	remaining, err := h.auth.ResendOTP(r.Context(), req.Email)
@@ -119,14 +163,18 @@ func (h *AuthHandler) ResendOTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type loginReq struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	Email          string `json:"email"`
+	Password       string `json:"password"`
+	TurnstileToken string `json:"turnstileToken"`
 }
 
 // Login handles POST /auth/login.
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var req loginReq
 	if !decode(w, r, &req) {
+		return
+	}
+	if !h.captchaOK(w, r, req.TurnstileToken) {
 		return
 	}
 	res, err := h.auth.Login(r.Context(), req.Email, req.Password)

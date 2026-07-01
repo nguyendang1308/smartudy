@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/Logo";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { BrandPanel } from "@/components/auth/BrandPanel";
 import { AuthForm } from "@/components/auth/AuthForm";
 
-export const metadata: Metadata = {
-  title: "Đăng nhập · Smartudy",
-  description: "Đăng nhập hoặc đăng ký Smartudy để luyện TOEIC cùng Luna.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return { title: t("authTitle"), description: t("authDesc") };
+}
 
-export default function AuthPage() {
+export default async function AuthPage() {
+  const tc = await getTranslations("common");
   return (
     <div
       style={{
@@ -31,9 +34,12 @@ export default function AuthPage() {
           <Logo idPrefix="auth" animated={false} />
           <span style={{ whiteSpace: "nowrap" }}>Smartudy</span>
         </Link>
-        <Link href="/" className="sd-back">
-          <span aria-hidden="true">←</span> Về trang chủ
-        </Link>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 14 }}>
+          <LanguageSwitcher />
+          <Link href="/" className="sd-back">
+            <span aria-hidden="true">←</span> {tc("backHome")}
+          </Link>
+        </div>
       </header>
 
       <main style={{ display: "grid", placeItems: "center", padding: "8px 24px 64px", minHeight: "calc(100vh - 74px)" }}>

@@ -120,7 +120,7 @@ func (h *OnboardingHandler) GeneratePlacement(w http.ResponseWriter, r *http.Req
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"test_id":       test.TestID,
-		"questions":     test.Questions,
+		"sections":      test.Sections,
 		"fallback_used": test.FallbackUsed,
 	})
 }

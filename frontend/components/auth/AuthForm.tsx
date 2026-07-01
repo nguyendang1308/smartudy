@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { ApiError, login as apiLogin, register as apiRegister, saveSession } from "@/lib/api";
+import { Icon } from "@/lib/icons";
+import { Captcha } from "@/components/Captcha";
 
 type Mode = "login" | "register";
 type Errors = { name?: string; email?: string; password?: string };
@@ -15,7 +18,7 @@ function FieldError({ message }: { message?: string }) {
   if (!message) return null;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 7, fontSize: 12.5, color: "var(--error)" }}>
-      <span aria-hidden="true">⚠</span>
+      <Icon.Warn size={14} aria-hidden />
       {message}
     </div>
   );
@@ -23,6 +26,8 @@ function FieldError({ message }: { message?: string }) {
 
 export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
   const router = useRouter();
+  const t = useTranslations("auth");
+  const tc = useTranslations("common");
   const [mode, setMode] = useState<Mode>(startMode);
   const [showPw, setShowPw] = useState(false);
   const [name, setName] = useState("");
@@ -32,6 +37,8 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const isLogin = mode === "login";
   // Backend requires >= 8 chars for new accounts; logins stay lenient.
@@ -59,11 +66,11 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
 
   function validate(): Errors {
     const er: Errors = {};
-    if (mode === "register" && !name.trim()) er.name = "Cho mình biết tên bạn nhé";
-    if (!email.trim()) er.email = "Bạn chưa nhập email";
-    else if (!EMAIL_RE.test(email)) er.email = "Email chưa hợp lệ — kiểm tra lại nhé";
-    if (!password) er.password = "Bạn chưa nhập mật khẩu";
-    else if (password.length < minPw) er.password = `Mật khẩu cần ít nhất ${minPw} ký tự`;
+    if (mode === "register" && !name.trim()) er.name = t("errNameRequired");
+    if (!email.trim()) er.email = t("errEmailRequired");
+    else if (!EMAIL_RE.test(email)) er.email = t("errEmailInvalid");
+    if (!password) er.password = t("errPasswordRequired");
+    else if (password.length < minPw) er.password = t("errPasswordMin", { min: minPw });
     return er;
   }
 
@@ -81,17 +88,20 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
     const normEmail = email.trim();
     try {
       if (isLogin) {
-        const res = await apiLogin({ email: normEmail, password });
+        const res = await apiLogin({ email: normEmail, password, turnstileToken: captchaToken ?? undefined });
         saveSession(res.token, res.user);
         setDone(true);
         router.push("/home");
       } else {
-        await apiRegister({ email: normEmail, password, name: name.trim() });
+        await apiRegister({ email: normEmail, password, name: name.trim(), turnstileToken: captchaToken ?? undefined });
         setDone(true);
         router.push(`/verify?email=${encodeURIComponent(normEmail)}`);
       }
     } catch (err) {
       setLoading(false);
+      // Turnstile tokens are single-use — force a fresh one after any failure.
+      setCaptchaToken(null);
+      setCaptchaReset((k) => k + 1);
       if (err instanceof ApiError) {
         // Unverified login → continue to OTP screen rather than show an error.
         if (err.needVerify) {
@@ -99,17 +109,17 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
           return;
         }
         if (err.code === "email_taken") {
-          setErrors({ email: "Email này đã được đăng ký. Hãy đăng nhập nhé." });
+          setErrors({ email: t("errEmailTaken") });
           return;
         }
         if (err.code === "invalid_input") {
-          setErrors({ password: `Mật khẩu cần ít nhất ${minPw} ký tự.` });
+          setErrors({ password: t("errPasswordMin", { min: minPw }) });
           return;
         }
         setFormError(err.message);
         return;
       }
-      setFormError("Đã có lỗi xảy ra, vui lòng thử lại.");
+      setFormError(tc("genericError"));
     }
   }
 
@@ -122,18 +132,18 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
         style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5, padding: 5, background: "rgba(255,255,255,.04)", border: "1px solid var(--border)", borderRadius: 14, marginBottom: 26 }}
       >
         <button role="tab" type="button" aria-selected={isLogin} onClick={() => switchTo("login")} className={`sd-tab${isLogin ? " is-active" : ""}`}>
-          Đăng nhập
+          {t("tabLogin")}
         </button>
         <button role="tab" type="button" aria-selected={!isLogin} onClick={() => switchTo("register")} className={`sd-tab${!isLogin ? " is-active" : ""}`}>
-          Đăng ký
+          {t("tabRegister")}
         </button>
       </div>
 
       <h2 style={{ fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: 26, letterSpacing: "-.02em", color: "#fff", margin: "0 0 6px" }}>
-        {isLogin ? "Chào mừng trở lại 👋" : "Tạo tài khoản miễn phí"}
+        {isLogin ? t("titleLogin") : t("titleRegister")}
       </h2>
       <p style={{ fontSize: 15, color: "var(--text-muted)", margin: "0 0 22px" }}>
-        {isLogin ? "Đăng nhập để tiếp tục học cùng Luna." : "Bắt đầu hành trình TOEIC của bạn cùng Luna."}
+        {isLogin ? t("subtitleLogin") : t("subtitleRegister")}
       </p>
 
       {done && (
@@ -141,7 +151,7 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
           role="status"
           style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(52,214,160,.12)", border: "1px solid rgba(52,214,160,.4)", color: "var(--success)", borderRadius: 12, padding: "12px 14px", marginBottom: 18, fontSize: 14, fontWeight: 600, animation: "sd-fadein .3s ease-out" }}
         >
-          <span style={{ fontSize: 16 }}>✓</span> {isLogin ? "Tuyệt vời! Đang đưa bạn vào lớp…" : "Đã gửi mã xác thực — đang chuyển trang…"}
+          <span><Icon.Check size={16} aria-hidden /></span> {isLogin ? t("successLogin") : t("successRegister")}
         </div>
       )}
 
@@ -150,7 +160,7 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
           role="alert"
           style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(255,107,110,.10)", border: "1px solid rgba(255,107,110,.4)", color: "var(--error)", borderRadius: 12, padding: "12px 14px", marginBottom: 18, fontSize: 14, fontWeight: 600, animation: "sd-fadein .3s ease-out" }}
         >
-          <span aria-hidden="true">⚠</span> {formError}
+          <Icon.Warn size={14} aria-hidden /> {formError}
         </div>
       )}
 
@@ -158,14 +168,14 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
         {!isLogin && (
           <div>
             <label htmlFor="sd-name" style={labelStyle}>
-              Tên của bạn
+              {t("nameLabel")}
             </label>
             <input
               id="sd-name"
               type="text"
               value={name}
               onChange={handleField(setName, "name")}
-              placeholder="Ví dụ: Minh Anh"
+              placeholder={t("namePlaceholder")}
               autoComplete="name"
               className={`sd-auth-input${errors.name ? " is-error" : ""}`}
             />
@@ -175,14 +185,14 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
 
         <div>
           <label htmlFor="sd-email" style={labelStyle}>
-            Email
+            {t("emailLabel")}
           </label>
           <input
             id="sd-email"
             type="email"
             value={email}
             onChange={handleField(setEmail, "email")}
-            placeholder="ban@email.com"
+            placeholder={t("emailPlaceholder")}
             autoComplete="email"
             className={`sd-auth-input${errors.email ? " is-error" : ""}`}
           />
@@ -192,11 +202,11 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
             <label htmlFor="sd-pw" style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>
-              Mật khẩu
+              {t("passwordLabel")}
             </label>
             {isLogin && (
               <a href="#" className="sd-forgot">
-                Quên mật khẩu?
+                {t("forgotPassword")}
               </a>
             )}
           </div>
@@ -206,28 +216,30 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
               type={showPw ? "text" : "password"}
               value={password}
               onChange={handleField(setPassword, "password")}
-              placeholder={isLogin ? "Mật khẩu của bạn" : "Ít nhất 8 ký tự"}
+              placeholder={isLogin ? t("passwordPlaceholderLogin") : t("passwordPlaceholderRegister")}
               autoComplete={isLogin ? "current-password" : "new-password"}
               className={`sd-auth-input has-toggle${errors.password ? " is-error" : ""}`}
             />
-            <button type="button" onClick={() => setShowPw((s) => !s)} aria-label="Hiện hoặc ẩn mật khẩu" className="sd-pwtoggle">
-              {showPw ? "Ẩn" : "Hiện"}
+            <button type="button" onClick={() => setShowPw((s) => !s)} className="sd-pwtoggle" style={{ display: "grid", placeItems: "center" }}>
+              {showPw ? <Icon.Hide size={18} aria-label={t("hidePassword")} /> : <Icon.Show size={18} aria-label={t("showPassword")} />}
             </button>
           </div>
           <FieldError message={errors.password} />
         </div>
 
-        <button type="submit" disabled={loading} className="sd-submit" style={{ opacity: loading ? 0.92 : 1 }}>
+        <Captcha onToken={setCaptchaToken} resetKey={captchaReset} />
+
+        <button type="submit" disabled={loading || !captchaToken} className="sd-submit" style={{ opacity: loading || !captchaToken ? 0.6 : 1 }}>
           {loading ? (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
               <span
                 style={{ width: 17, height: 17, borderRadius: "50%", border: "2.5px solid rgba(26,16,48,.35)", borderTopColor: "#1a1030", animation: "sd-spin .7s linear infinite" }}
               />
-              {isLogin ? "Đang đăng nhập…" : "Đang tạo tài khoản…"}
+              {isLogin ? t("submittingLogin") : t("submittingRegister")}
             </span>
           ) : (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              {isLogin ? "Đăng nhập" : "Tạo tài khoản"} <span aria-hidden="true">→</span>
+              {isLogin ? t("submitLogin") : t("submitRegister")} <Icon.Next size={18} aria-hidden />
             </span>
           )}
         </button>
@@ -235,7 +247,7 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
 
       <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "22px 0" }}>
         <span style={{ flex: 1, height: 1, background: "var(--border)" }} />
-        <span style={{ fontSize: 13, color: "var(--text-faint)" }}>hoặc</span>
+        <span style={{ fontSize: 13, color: "var(--text-faint)" }}>{tc("or")}</span>
         <span style={{ flex: 1, height: 1, background: "var(--border)" }} />
       </div>
 
@@ -246,27 +258,30 @@ export function AuthForm({ startMode = "login" }: { startMode?: Mode }) {
           <path fill="#FBBC05" d="M3.98 10.72a5.4 5.4 0 0 1 0-3.44V4.94H.96a9 9 0 0 0 0 8.12l3.02-2.34z" />
           <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.94l3.02 2.34C4.68 5.16 6.66 3.58 9 3.58z" />
         </svg>
-        Tiếp tục với Google
+        {tc("continueWithGoogle")}
       </button>
 
       {!isLogin && (
         <p style={{ margin: "16px 0 0", fontSize: 12, lineHeight: 1.5, color: "var(--text-faint)", textAlign: "center" }}>
-          Bằng việc tạo tài khoản, bạn đồng ý với{" "}
-          <a href="#" className="sd-link">
-            Điều khoản
-          </a>{" "}
-          &amp;{" "}
-          <a href="#" className="sd-link">
-            Chính sách bảo mật
-          </a>{" "}
-          của Smartudy.
+          {t.rich("terms", {
+            terms: (chunks) => (
+              <a href="#" className="sd-link">
+                {chunks}
+              </a>
+            ),
+            privacy: (chunks) => (
+              <a href="#" className="sd-link">
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
       )}
 
       <p style={{ margin: "18px 0 0", textAlign: "center", fontSize: 14, color: "var(--text-muted)" }}>
-        {isLogin ? "Chưa có tài khoản?" : "Đã có tài khoản?"}{" "}
+        {isLogin ? t("switchPromptLogin") : t("switchPromptRegister")}{" "}
         <button type="button" onClick={() => switchTo(isLogin ? "register" : "login")} className="sd-switch">
-          {isLogin ? "Đăng ký miễn phí" : "Đăng nhập"}
+          {isLogin ? t("switchActionLogin") : t("switchActionRegister")}
         </button>
       </p>
     </div>

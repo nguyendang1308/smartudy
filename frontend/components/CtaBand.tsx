@@ -1,14 +1,16 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
-export function CtaBand() {
+export async function CtaBand() {
+  const t = await getTranslations("landing");
   return (
     <section>
       <div className="wrap">
         <div className="cta-band card reveal">
-          <h2>Sẵn sàng vào trận?</h2>
-          <p>Tạo tài khoản miễn phí và để Luna dẫn bạn đi những bước đầu tiên.</p>
+          <h2>{t("cta.title")}</h2>
+          <p>{t("cta.subtitle")}</p>
           <Link href="/auth" className="btn btn-neon btn-lg">
-            Bắt đầu miễn phí ngay
+            {t("cta.button")}
           </Link>
         </div>
       </div>

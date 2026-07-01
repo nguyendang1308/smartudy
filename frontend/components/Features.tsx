@@ -1,11 +1,14 @@
-export function Features() {
+import { getTranslations } from "next-intl/server";
+
+export async function Features() {
+  const t = await getTranslations("landing");
   return (
     <section id="features">
       <div className="wrap">
         <div className="sec-head reveal">
-          <span className="eyebrow">Vì sao chọn Smartudy</span>
-          <h2>Học thông minh hơn, không học vẹt</h2>
-          <p>Ba thứ làm Smartudy khác hẳn cách ôn thi truyền thống.</p>
+          <span className="eyebrow">{t("features.eyebrow")}</span>
+          <h2>{t("features.title")}</h2>
+          <p>{t("features.subtitle")}</p>
         </div>
         <div className="feats">
           <div className="feat r card reveal">
@@ -15,8 +18,8 @@ export function Features() {
                 <path d="M8 9h8M8 13h6" />
               </svg>
             </div>
-            <h3>Bài học do AI tạo</h3>
-            <p>Nội dung luôn mới và bám sát đề TOEIC, nên bạn không gặp lại câu cũ hay học thuộc đáp án.</p>
+            <h3>{t("features.f1Title")}</h3>
+            <p>{t("features.f1Desc")}</p>
           </div>
           <div className="feat l card reveal">
             <div className="ic">
@@ -24,8 +27,8 @@ export function Features() {
                 <path d="M12 3v18M8 7v10M16 7v10M4 10v4M20 10v4" />
               </svg>
             </div>
-            <h3>Luyện Nghe &amp; Nói thật</h3>
-            <p>Nhân vật AI đọc bài bằng giọng tự nhiên và nghe bạn nói, để kỹ năng âm thanh không bị bỏ quên.</p>
+            <h3>{t("features.f2Title")}</h3>
+            <p>{t("features.f2Desc")}</p>
           </div>
           <div className="feat g card reveal">
             <div className="ic">
@@ -34,8 +37,8 @@ export function Features() {
                 <path d="M9 20h6M12 17v3" />
               </svg>
             </div>
-            <h3>Học như chơi game</h3>
-            <p>Bản đồ hành trình, XP, streak và huy hiệu cho bạn lý do quay lại học mỗi ngày.</p>
+            <h3>{t("features.f3Title")}</h3>
+            <p>{t("features.f3Desc")}</p>
           </div>
         </div>
       </div>

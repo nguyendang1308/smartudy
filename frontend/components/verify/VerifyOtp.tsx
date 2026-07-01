@@ -2,8 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { PIX } from "@/lib/sprites";
 import { ApiError, resendOtp, saveSession, verifyOtp } from "@/lib/api";
+import { Icon } from "@/lib/icons";
+import { Captcha } from "@/components/Captcha";
 
 type Status = "idle" | "loading" | "error" | "expired" | "success";
 
@@ -40,11 +43,15 @@ function makeConfetti(): Confetto[] {
 
 export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
   const router = useRouter();
+  const t = useTranslations("otp");
+  const tc = useTranslations("common");
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [status, setStatus] = useState<Status>("idle");
   const [errMsg, setErrMsg] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [confetti] = useState<Confetto[]>(makeConfetti);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const inputs = useRef<Array<HTMLInputElement | null>>([null, null, null, null, null, null]);
   const successTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -92,13 +99,13 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
         setStatus("expired");
       } else if (err instanceof ApiError && err.code === "too_many_attempts") {
         setStatus("error");
-        setErrMsg("Bạn đã nhập sai quá nhiều lần. Hãy gửi lại mã mới.");
+        setErrMsg(t("errTooMany"));
       } else if (err instanceof ApiError && err.code === "no_active_code") {
         setStatus("expired");
-        setErrMsg("Không có mã hợp lệ. Hãy gửi lại mã mới.");
+        setErrMsg(t("errNoActive"));
       } else {
         setStatus("error");
-        setErrMsg(err instanceof ApiError ? err.message : "Mã không đúng. Thử lại nhé.");
+        setErrMsg(err instanceof ApiError ? err.message : t("errWrong"));
       }
       focusBox(5);
     }
@@ -142,19 +149,22 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
   };
 
   const resend = async () => {
-    if (cooldown > 0) return;
+    if (cooldown > 0 || !captchaToken) return;
     setDigits(["", "", "", "", "", ""]);
     setStatus("idle");
     setErrMsg("");
     setCooldown(COOLDOWN_SECONDS);
     setTimeout(() => focusBox(0), 0);
+    const token = captchaToken;
+    setCaptchaToken(null);
+    setCaptchaReset((k) => k + 1); // single-use token → refresh for next time
     try {
-      await resendOtp({ email });
+      await resendOtp({ email, turnstileToken: token });
     } catch (err) {
       if (err instanceof ApiError && err.retryAfter > 0) {
         setCooldown(err.retryAfter); // server says wait longer
       } else if (err instanceof ApiError && err.code === "resend_limit") {
-        setErrMsg("Bạn đã yêu cầu mã quá nhiều lần. Vui lòng thử lại sau.");
+        setErrMsg(t("errResendLimit"));
       } else if (err instanceof ApiError) {
         setErrMsg(err.message);
       }
@@ -162,14 +172,14 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
   };
 
   const lunaLine = isSuccess
-    ? "Tuyệt vời, gặp lại bạn ở lớp nhé! 🌙"
+    ? t("lunaSuccess")
     : status === "error"
-      ? "Thử lại nhẹ nhàng thôi, mình tin bạn 🌙"
+      ? t("lunaError")
       : status === "expired"
-        ? "Mã cũ hết hạn rồi, lấy mã mới nha 🌙"
-        : "Kiểm tra hộp thư giúp mình nha 🌙";
+        ? t("lunaExpired")
+        : t("lunaIdle");
 
-  const message = errMsg || (status === "error" ? "Mã không đúng. Thử lại nhé." : status === "expired" ? "Mã đã hết hạn, gửi lại mã mới nhé." : "");
+  const message = errMsg || (status === "error" ? t("errWrong") : status === "expired" ? t("errExpired") : "");
   const mm = Math.floor(cooldown / 60);
   const ss = cooldown % 60;
   const cooldownLabel = `${mm}:${ss < 10 ? "0" : ""}${ss}`;
@@ -195,7 +205,7 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
           <span style={{ whiteSpace: "nowrap" }}>Smartudy</span>
         </span>
         <button type="button" onClick={() => router.push("/auth")} className="sd-back" style={{ height: 38, padding: "0 14px", border: "1px solid var(--border-2)", borderRadius: 11, background: "var(--surface)", cursor: "pointer" }}>
-          <span aria-hidden="true">←</span> Quay lại
+          <span aria-hidden="true">←</span> {tc("back")}
         </button>
       </header>
 
@@ -221,24 +231,27 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
 
           {isSuccess ? (
             <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 14, padding: "14px 0 6px", animation: "otp-pop .5s cubic-bezier(.22,1,.36,1) both" }}>
-              <span style={{ width: 72, height: 72, borderRadius: "50%", background: "rgba(52,214,160,.14)", border: "1.5px solid var(--success)", display: "grid", placeItems: "center", fontSize: 34, color: "var(--success)", animation: "otp-ring 1.4s ease-out infinite" }}>✓</span>
+              <span style={{ width: 72, height: 72, borderRadius: "50%", background: "rgba(52,214,160,.14)", border: "1.5px solid var(--success)", display: "grid", placeItems: "center", fontSize: 34, color: "var(--success)", animation: "otp-ring 1.4s ease-out infinite" }}><Icon.Check size={34} aria-hidden /></span>
               <div>
-                <h1 style={{ fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: 24, color: "#fff", letterSpacing: "-.02em", margin: "0 0 6px" }}>Xác nhận thành công! 🎉</h1>
-                <p style={{ fontSize: 15, color: "var(--text-muted)", margin: 0, maxWidth: "34ch" }}>Email đã được xác nhận. Đang đưa bạn tới phần cá nhân hóa lộ trình…</p>
+                <h1 style={{ fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: 24, color: "#fff", letterSpacing: "-.02em", margin: "0 0 6px" }}>{t("successTitle")}</h1>
+                <p style={{ fontSize: 15, color: "var(--text-muted)", margin: 0, maxWidth: "34ch" }}>{t("successBody")}</p>
               </div>
               <button type="button" onClick={() => router.push("/onboarding")} className="otp-cta" style={{ marginTop: 8, height: 52, padding: "0 28px", border: "none", borderRadius: 14, cursor: "pointer", fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 16, color: "#1a1030", background: "var(--neon)", display: "inline-flex", alignItems: "center", gap: 9, boxShadow: "0 7px 22px rgba(255,98,56,.34),0 6px 0 rgba(0,0,0,.28)", transition: "transform .12s,box-shadow .12s" }}>
-                Tiếp tục <span aria-hidden="true">→</span>
+                {t("continue")} <Icon.Next size={18} aria-hidden />
               </button>
             </div>
           ) : (
             <div>
-              <h1 style={{ fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: 25, color: "#fff", letterSpacing: "-.02em", margin: "0 0 8px" }}>Xác nhận email của bạn</h1>
+              <h1 style={{ fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: 25, color: "#fff", letterSpacing: "-.02em", margin: "0 0 8px" }}>{t("title")}</h1>
               <p style={{ fontSize: 14.5, lineHeight: 1.55, color: "var(--text-muted)", margin: "0 0 4px" }}>
-                Smartudy đã gửi mã 6 số tới <strong style={{ color: "var(--text)" }}>{email}</strong>. Nhập mã để hoàn tất đăng ký.
+                {t.rich("sentTo", {
+                  email,
+                  strong: (chunks) => <strong style={{ color: "var(--text)" }}>{chunks}</strong>,
+                })}
               </p>
-              <button type="button" onClick={() => router.push("/auth")} style={{ border: "none", background: "none", padding: 0, margin: "0 0 24px", fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 600, color: "var(--brand)", cursor: "pointer" }}>Đổi email</button>
+              <button type="button" onClick={() => router.push("/auth")} style={{ border: "none", background: "none", padding: 0, margin: "0 0 24px", fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 600, color: "var(--brand)", cursor: "pointer" }}>{t("changeEmail")}</button>
 
-              <div role="group" aria-label="Mã xác nhận 6 số" onPaste={handlePaste} style={{ display: "grid", gridTemplateColumns: "repeat(6,1fr)", gap: 10, marginBottom: 6 }}>
+              <div role="group" aria-label={t("digitsGroupLabel")} onPaste={handlePaste} style={{ display: "grid", gridTemplateColumns: "repeat(6,1fr)", gap: 10, marginBottom: 6 }}>
                 {digits.map((v, i) => {
                   const filled = !!v;
                   const border = errorState ? "var(--error)" : filled ? "var(--brand)" : "var(--border-2)";
@@ -250,7 +263,7 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       maxLength={1}
-                      aria-label={`Số thứ ${i + 1}`}
+                      aria-label={t("digitLabel", { n: i + 1 })}
                       value={v}
                       disabled={locked}
                       onChange={(e) => handleInput(i, e.target.value)}
@@ -264,7 +277,7 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
 
               {message && (
                 <div role="alert" style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 12, fontSize: 13, fontWeight: 600, color: "var(--error)" }}>
-                  <span aria-hidden="true">⚠</span>{message}
+                  <Icon.Warn size={14} aria-hidden />{message}
                 </div>
               )}
 
@@ -272,20 +285,23 @@ export function VerifyOtp({ email = "ban@email.com" }: { email?: string }) {
                 {loading ? (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
                     <span style={{ width: 17, height: 17, borderRadius: "50%", border: "2.5px solid rgba(26,16,48,.35)", borderTopColor: "#1a1030", animation: "otp-spin .7s linear infinite" }} />
-                    Đang kiểm tra…
+                    {t("verifying")}
                   </span>
                 ) : (
-                  "Xác nhận"
+                  t("verify")
                 )}
               </button>
 
-              <div style={{ marginTop: 20, textAlign: "center", fontSize: 13.5, color: "var(--text-muted)" }}>
-                <span>Chưa nhận được mã? </span>
-                {cooldown <= 0 ? (
-                  <button type="button" onClick={resend} style={{ border: "none", background: "none", padding: 0, fontFamily: "var(--font-body)", fontSize: 13.5, fontWeight: 700, color: "var(--brand)", cursor: "pointer" }}>Gửi lại</button>
-                ) : (
-                  <span style={{ fontWeight: 600, color: "var(--text-faint)" }}>Gửi lại sau {cooldownLabel}</span>
-                )}
+              <div style={{ marginTop: 20, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+                {cooldown <= 0 && <Captcha onToken={setCaptchaToken} resetKey={captchaReset} />}
+                <div style={{ textAlign: "center", fontSize: 13.5, color: "var(--text-muted)" }}>
+                  <span>{t("noCodePrompt")}</span>
+                  {cooldown <= 0 ? (
+                    <button type="button" onClick={resend} disabled={!captchaToken} style={{ border: "none", background: "none", padding: 0, fontFamily: "var(--font-body)", fontSize: 13.5, fontWeight: 700, color: captchaToken ? "var(--brand)" : "var(--text-faint)", cursor: captchaToken ? "pointer" : "not-allowed" }}>{t("resend")}</button>
+                  ) : (
+                    <span style={{ fontWeight: 600, color: "var(--text-faint)" }}>{t("resendIn", { time: cooldownLabel })}</span>
+                  )}
+                </div>
               </div>
             </div>
           )}

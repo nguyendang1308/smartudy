@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { AuthGuard } from "@/components/AuthGuard";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 
-export const metadata: Metadata = {
-  title: "Thiết lập lộ trình · Smartudy",
-  description: "Trả lời vài câu để Luna thiết kế lộ trình TOEIC riêng cho bạn.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return { title: t("onboardingTitle"), description: t("onboardingDesc") };
+}
 
 export default function OnboardingPage() {
   return (

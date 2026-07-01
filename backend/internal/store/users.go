@@ -66,6 +66,15 @@ func (s *UserStore) Create(ctx context.Context, email, passwordHash, name string
 	return scanUser(row)
 }
 
+// Exists reports whether a user row with the given id is present. Used by auth
+// middleware to reject tokens for users that no longer exist (e.g. after a DB
+// reset), so a stale JWT logs out instead of looking authenticated.
+func (s *UserStore) Exists(ctx context.Context, id string) (bool, error) {
+	var exists bool
+	err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)`, id).Scan(&exists)
+	return exists, err
+}
+
 // MarkEmailVerified flips email_verified to true and stamps the time.
 func (s *UserStore) MarkEmailVerified(ctx context.Context, userID string) error {
 	_, err := s.db.Exec(ctx,

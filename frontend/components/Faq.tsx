@@ -1,45 +1,38 @@
-export function Faq() {
+import { getTranslations } from "next-intl/server";
+
+export async function Faq() {
+  const t = await getTranslations("landing");
   return (
     <section id="faq">
       <div className="wrap">
         <div className="sec-head reveal">
-          <span className="eyebrow">Hỏi đáp</span>
-          <h2>Những điều bạn có thể đang thắc mắc</h2>
+          <span className="eyebrow">{t("faq.eyebrow")}</span>
+          <h2>{t("faq.title")}</h2>
         </div>
         <div className="faq">
           <details className="qa card reveal" open>
             <summary>
-              Smartudy có miễn phí không?<span className="pm">+</span>
+              {t("faq.q1")}<span className="pm">+</span>
             </summary>
-            <div className="ans">
-              Bạn bắt đầu hoàn toàn miễn phí với lộ trình và bài học hằng ngày. Các gói nâng cao sẽ có sau.
-            </div>
+            <div className="ans">{t("faq.a1")}</div>
           </details>
           <details className="qa card reveal">
             <summary>
-              Mất gốc thì học được không?<span className="pm">+</span>
+              {t("faq.q2")}<span className="pm">+</span>
             </summary>
-            <div className="ans">
-              Được. Sau bài đánh giá đầu vào, AI xếp bạn vào đúng điểm xuất phát và cho nội dung vừa sức, tăng dần theo
-              tiến bộ.
-            </div>
+            <div className="ans">{t("faq.a2")}</div>
           </details>
           <details className="qa card reveal">
             <summary>
-              Hiện có những kỹ năng và chứng chỉ nào?<span className="pm">+</span>
+              {t("faq.q3")}<span className="pm">+</span>
             </summary>
-            <div className="ans">
-              Giai đoạn đầu tập trung TOEIC với hai kỹ năng Nghe và Đọc. Nói, Viết và các chứng chỉ khác đang được phát
-              triển.
-            </div>
+            <div className="ans">{t("faq.a3")}</div>
           </details>
           <details className="qa card reveal">
             <summary>
-              Học trên điện thoại được không?<span className="pm">+</span>
+              {t("faq.q4")}<span className="pm">+</span>
             </summary>
-            <div className="ans">
-              Được. Smartudy chạy trên trình duyệt, nên bạn học được trên cả máy tính lẫn điện thoại.
-            </div>
+            <div className="ans">{t("faq.a4")}</div>
           </details>
         </div>
       </div>

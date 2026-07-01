@@ -33,13 +33,17 @@ def _build_provider(kind: str, settings: Settings) -> LLMProvider:
             force_json=settings.llm_force_json,
         )
     if kind == "gemini":
-        # Don't send chat_template_kwargs to Google's API.
+        # Gemini authenticates with its own key, never the local server's. Don't
+        # send chat_template_kwargs (disable_thinking) — that's a vLLM/llama.cpp
+        # extra Google rejects. But DO force_json: Gemma 3/4 otherwise emit a
+        # <thought> preamble; only response_format=json_schema yields clean JSON.
         return OpenAICompatibleProvider(
             name="gemini",
             base_url=settings.gemini_base_url,
             model=settings.gemini_model,
-            api_key=settings.llm_api_key,
+            api_key=settings.gemini_api_key,
             timeout_ms=settings.llm_timeout_ms,
+            force_json=settings.llm_force_json,
         )
     raise ValueError(f"unknown LLM provider: {kind!r}")
 

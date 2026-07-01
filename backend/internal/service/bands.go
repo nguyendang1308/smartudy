@@ -9,6 +9,12 @@ var BandOrder = []string{"starter", "elementary", "intermediate", "upper_interme
 // PassThreshold is the % correct needed to keep the expected band.
 const PassThreshold = 70.0
 
+// MinSelfScoreForTest is the per-skill self-assessment score (0..5) at or above
+// which that skill gets a placement mini-test. Skills rated below it (e.g. a
+// "mất gốc" skill at 0–1) are skipped entirely — only the skills the learner
+// claims some ability in are tested.
+const MinSelfScoreForTest = 2
+
 // BandPlan is the placement plan derived from a learner's self-assessment.
 type BandPlan struct {
 	LevelCode         string

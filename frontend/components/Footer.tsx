@@ -1,6 +1,8 @@
 import { Logo } from "@/components/Logo";
+import { getTranslations } from "next-intl/server";
 
-export function Footer() {
+export async function Footer() {
+  const t = await getTranslations("landing");
   const year = new Date().getFullYear();
   return (
     <footer>
@@ -10,13 +12,13 @@ export function Footer() {
           <span className="wm">Smartudy</span>
         </a>
         <div className="links">
-          <a href="#features">Tính năng</a>
-          <a href="#characters">Nhân vật</a>
-          <a href="#faq">Hỏi đáp</a>
-          <a href="#">Điều khoản</a>
+          <a href="#features">{t("footer.linkFeatures")}</a>
+          <a href="#characters">{t("footer.linkCharacters")}</a>
+          <a href="#faq">{t("footer.linkFaq")}</a>
+          <a href="#">{t("footer.linkTerms")}</a>
         </div>
         <div className="copy">
-          © <span id="yr">{year}</span> Smartudy. Học thông minh hơn mỗi ngày.
+          © <span id="yr">{year}</span> {t("footer.copy")}
         </div>
       </div>
     </footer>

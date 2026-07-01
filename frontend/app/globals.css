@@ -141,11 +141,14 @@ section{padding:var(--sp-20) 0;position:relative}
 .feat h3{font-size:var(--fs-h3);font-weight:700;margin-bottom:10px}.feat p{color:var(--text-muted);font-size:15px}
 .chars{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:var(--sp-5)}
 .char{padding:var(--sp-6);display:flex;flex-direction:column;gap:10px}
-.char.hero-char{grid-row:span 2;align-items:center;text-align:center;background:linear-gradient(170deg,rgba(140,111,234,.16),var(--surface))}
+.char.hero-char{grid-row:span 2;align-items:center;justify-content:center;text-align:center;background:linear-gradient(170deg,rgba(140,111,234,.16),var(--surface))}
+/* In the hero card, center the whole stack vertically: don't pin the chip to
+   the bottom (the base .voicechip uses margin-top:auto), keep it with the group. */
+.char.hero-char .voicechip{margin-top:18px}
 .cav{width:62px}.char.hero-char .cav{width:128px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5))}
 .char .nm{font-family:var(--font-heading);font-weight:700;font-size:18px;color:var(--text)}
 .char .role{font-size:13px;color:var(--text-faint);font-weight:600}.char p{font-size:14px;color:var(--text-muted)}
-.voicechip{margin-top:auto;display:inline-flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-pill);padding:8px 14px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer}
+.voicechip{margin-top:auto;display:inline-flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-pill);padding:8px 14px;font-family:inherit;font-size:13px;font-weight:600;color:var(--text);cursor:pointer}
 .voicechip:hover{border-color:var(--brand);color:var(--brand)}
 .game{border-radius:var(--r-xl);padding:var(--sp-16);display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-16);align-items:center;position:relative;overflow:hidden;
   background:linear-gradient(135deg,rgba(111,79,227,.25),rgba(224,82,156,.18));border:1px solid var(--border-2)}
@@ -252,6 +255,10 @@ footer{border-top:1px solid var(--border);padding:var(--sp-16) 0 var(--sp-10);ma
 @keyframes ob-pop{0%{transform:scale(.86)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
 @keyframes ob-fall{0%{transform:translateY(-30px) rotate(0);opacity:1}100%{transform:translateY(520px) rotate(560deg);opacity:0}}
 @keyframes ob-eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+/* Luna Guide overlay (ported from Smartudy Luna Guide.dc.html) */
+@keyframes lg-slidein{from{transform:translateY(26px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes lg-pop{0%{transform:scale(.8);opacity:0}55%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+@keyframes lg-pulse{0%,100%{box-shadow:0 0 0 0 rgba(140,111,234,.5)}50%{box-shadow:0 0 0 9px rgba(140,111,234,0)}}
 
 /* =========================================================================
    Verify OTP (/verify) — ported from Smartudy Verify OTP.dc.html.
@@ -265,6 +272,31 @@ footer{border-top:1px solid var(--border);padding:var(--sp-16) 0 var(--sp-10);ma
 @keyframes otp-ring{0%{box-shadow:0 0 0 0 rgba(52,214,160,.5)}100%{box-shadow:0 0 0 22px rgba(52,214,160,0)}}
 .otp-cta:hover{filter:brightness(1.06)}
 .otp-cta:active{transform:translateY(6px);box-shadow:0 7px 22px rgba(255,98,56,.2)}
+
+/* =========================================================================
+   Reading/Listening Lesson (/lesson/[nodeId]) — ported from Smartudy Reading
+   Lesson.dc.html. Namespaced ls-*. Disabled by prefers-reduced-motion above.
+   ========================================================================= */
+@keyframes ls-fadein{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ls-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes ls-pop{0%{transform:scale(.86)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes ls-xpfloat{0%{opacity:0;transform:translateY(6px) scale(.9)}20%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(1.05)}}
+@keyframes ls-ring{0%{transform:scale(.8);opacity:.5}100%{transform:scale(1.7);opacity:0}}
+.ls-back:hover{border-color:var(--brand)!important;color:var(--text)!important}
+.ls-opt:not(:disabled):hover{border-color:var(--brand)!important}
+.ls-action:not(:disabled):hover{filter:brightness(1.06)}
+.ls-action:not(:disabled):active{transform:translateY(5px)}
+.ls-cta:hover{filter:brightness(1.06)}
+.ls-cta:active{transform:translateY(6px)}
+.ls-hl:hover{filter:brightness(1.1)}
+.ls-l-mark{background:rgba(255,215,94,.3);color:inherit;border-radius:3px;padding:0 1px}
+
+/* Luna Guide overlay interactions */
+.lg-next:hover{filter:brightness(1.06)}
+.lg-next:active{transform:translateY(2px)}
+.lg-skip:hover{color:var(--text-muted)}
+.lg-x:hover{background:rgba(255,255,255,.12);color:var(--text)}
+.lg-reopen:hover{border-color:var(--brand);color:var(--brand)}
 
 /* =========================================================================
    Home / journey map (/home) — ported from Smartudy Journey Map.dc.html.
@@ -295,3 +327,130 @@ footer{border-top:1px solid var(--border);padding:var(--sp-16) 0 var(--sp-10);ma
 @keyframes hm-bubble{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
 @keyframes hm-starpop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
 @keyframes hm-crack{0%,100%{opacity:.35}50%{opacity:.7}}
+
+/* =========================================================================
+   Shared app sidebar (components/Sidebar.tsx) — used by /home and /progress.
+   Keyframes/classes are global; the tokens it consumes are supplied by the
+   page wrapper (.hm or .pg). Disabled by the prefers-reduced-motion rule.
+   ========================================================================= */
+.sb-nav:hover{background:rgba(255,255,255,.05)!important}
+@keyframes sb-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+/* =========================================================================
+   Progress dashboard (/progress) — ported from Smartudy Progress Web.dc.html.
+   Tokens scoped to .pg (same overrides as .hm so it's pixel-faithful
+   regardless of the global :root); keyframes namespaced pg-*. Disabled
+   automatically by the prefers-reduced-motion rule above.
+   ========================================================================= */
+.pg{
+  --bg-0:#120E26;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.08);
+  --border:rgba(255,255,255,.10);--border-2:rgba(255,255,255,.16);
+  --text:#EEEAFB;--text-muted:#ABA4CC;--text-faint:#726C92;
+  --brand:#8C6FEA;--accent:#FF6238;--success:#34D6A0;--gold:#FFD75E;--cyan:#34D6E0;
+  --neon:linear-gradient(95deg,#FFD75E 0%,#FF6238 38%,#E0529C 70%,#8C6FEA 100%);
+  --grid:rgba(140,111,234,.08);
+}
+.pg .pix{display:block;width:100%;height:100%}
+.pg .pix svg{width:100%;height:100%}
+@keyframes pg-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes pg-flame{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.13) rotate(2deg)}}
+@keyframes pg-shine{0%{transform:translateX(-120%) rotate(20deg)}60%,100%{transform:translateX(220%) rotate(20deg)}}
+
+/* =========================================================================
+   Characters screen (/character) — ported from Smartudy Characters.dc.html.
+   Tokens scoped to .ch (same as .hm/.pg so it's pixel-faithful); keyframes
+   ch-*. Disabled automatically by the prefers-reduced-motion rule above.
+   ========================================================================= */
+.ch{
+  --bg-0:#120E26;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.08);
+  --border:rgba(255,255,255,.10);--border-2:rgba(255,255,255,.16);
+  --text:#EEEAFB;--text-muted:#ABA4CC;--text-faint:#726C92;
+  --brand:#8C6FEA;--accent:#FF6238;--success:#34D6A0;--gold:#FFD75E;--cyan:#34D6E0;
+  --neon:linear-gradient(95deg,#FFD75E 0%,#FF6238 38%,#E0529C 70%,#8C6FEA 100%);
+  --grid:rgba(140,111,234,.08);
+}
+.ch .pix{display:block;width:100%;height:100%}
+.ch .pix svg{width:100%;height:100%}
+.ch-card{transition:border-color .15s,transform .15s,background .15s}
+.ch-card:hover{border-color:var(--border-2)!important;transform:translateY(-3px)}
+.ch-play:hover{border-color:var(--brand)!important}
+.ch-select:hover{filter:brightness(1.06)}
+.ch-featplay:hover{border-color:var(--brand)!important;background:rgba(140,111,234,.1)!important}
+@keyframes ch-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes ch-wave{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+@keyframes ch-shimmer{0%{background-position:-380px 0}100%{background-position:380px 0}}
+@keyframes ch-slidein{from{transform:translate(-50%,14px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+
+/* =========================================================================
+   Profile screen (/profile) — ported from Smartudy Profile.dc.html.
+   Tokens scoped to .pf (same as .hm/.pg); keyframes pf-*.
+   ========================================================================= */
+.pf{
+  --bg-0:#120E26;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.08);
+  --border:rgba(255,255,255,.10);--border-2:rgba(255,255,255,.16);
+  --text:#EEEAFB;--text-muted:#ABA4CC;--text-faint:#726C92;
+  --brand:#8C6FEA;--accent:#FF6238;--success:#34D6A0;--gold:#FFD75E;--cyan:#34D6E0;--error:#FF6B6E;
+  --neon:linear-gradient(95deg,#FFD75E 0%,#FF6238 38%,#E0529C 70%,#8C6FEA 100%);
+  --grid:rgba(140,111,234,.08);
+}
+.pf .pix{display:block;width:100%;height:100%}
+.pf .pix svg{width:100%;height:100%}
+.pf-row{transition:background .15s}
+.pf-row:hover{background:rgba(255,255,255,.03)!important}
+.pf-logout{transition:background .15s}
+.pf-logout:hover{background:rgba(255,107,110,.08)!important}
+.pf-outbtn{transition:border-color .15s}
+.pf-outbtn:hover{border-color:var(--brand)!important}
+.pf-langopt:hover{background:rgba(255,255,255,.05)!important}
+@keyframes pf-flame{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.13) rotate(2deg)}}
+@keyframes pf-shimmer{0%{background-position:-380px 0}100%{background-position:380px 0}}
+@keyframes pf-slidein{from{transform:translate(-50%,14px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes pf-fadeout{0%,70%{opacity:1}100%{opacity:0}}
+
+/* =========================================================================
+   Responsive app shell (/home, /progress). Desktop (>= lg 1024px) keeps the
+   3-column layout: left Sidebar | main | right rail. Below lg the fixed side
+   columns would squeeze main and cause horizontal scroll, so we stack:
+     - Sidebar  -> hidden, replaced by a fixed BottomNav.
+     - Right rail -> flows below main, full width, not sticky.
+     - Main -> full width, with bottom padding to clear the BottomNav.
+   Inline styles set the desktop values, so the mobile overrides use !important.
+   ========================================================================= */
+.app-bottomnav{display:none}
+.bn-item:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+/* horizontal-scroll safety net (clip doesn't create a scroll container, so the
+   sticky headers inside main keep working). Root cause is fixed by stacking. */
+.hm,.pg{overflow-x:clip}
+
+@media(max-width:1023px){
+  .app-sidebar{display:none!important}
+  .app-bottomnav{display:flex!important}
+  .app-shell{flex-direction:column!important;align-items:stretch!important}
+  .app-main{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
+  .app-rail{position:static!important;width:auto!important;max-height:none!important;
+    overflow:visible!important;border-left:none!important;border-top:1px solid var(--border)!important}
+  /* let cramped app headers wrap instead of overflowing */
+  .app-head{flex-wrap:wrap!important;gap:10px!important}
+  /* Progress dashboard grids collapse */
+  .pg-overview{grid-template-columns:repeat(2,1fr)!important}
+  .pg-split{grid-template-columns:1fr!important}
+  .pg-badges{grid-template-columns:repeat(3,1fr)!important}
+  /* Profile two-column layout stacks */
+  .pf-grid{grid-template-columns:1fr!important}
+  /* map wrap: tighter side padding so the serpentine has more room */
+  .hm-mapwrap{padding-left:10px!important;padding-right:10px!important}
+}
+@media(max-width:520px){
+  .pg-badges{grid-template-columns:repeat(2,1fr)!important}
+}
+
+/* =========================================================================
+   Celebration feedback (components/celebration/Celebration.tsx): quest toast +
+   badge banner drop from top-center; level-up overlay. Bounce/confetti are CSS
+   animations, so the global prefers-reduced-motion rule (*{animation:none})
+   disables them automatically — the toast/overlay then just appears.
+   ========================================================================= */
+@keyframes cb-drop{0%{transform:translate(-50%,-120%);opacity:0}60%{transform:translate(-50%,8%);opacity:1}80%{transform:translate(-50%,-3%)}100%{transform:translate(-50%,0)}}
+@keyframes cb-out{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-120%);opacity:0}}
+@keyframes cb-pop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.cb-close:hover{background:rgba(255,255,255,.14)!important;color:var(--text)!important}

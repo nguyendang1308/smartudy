@@ -13,6 +13,7 @@ type JourneyNodeView struct {
 	NodeID    string `json:"node_id"`
 	Title     string `json:"title"`
 	Type      string `json:"type"`
+	Skill     string `json:"skill"` // "reading" | "listening" | "" (checkpoint/boss/reward)
 	Order     int    `json:"order"`
 	Status    string `json:"status"`
 	Stars     *int   `json:"stars"`
@@ -114,6 +115,16 @@ func (s *JourneyService) Map(ctx context.Context, userID string) (*JourneyMapVie
 	}
 	currentID := pickCurrent(units, progress)
 
+	// skill id -> code ("reading"/"listening") so the FE can pick the node icon.
+	skills, err := s.ref.ListSkills(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	skillCode := make(map[string]string, len(skills))
+	for _, sk := range skills {
+		skillCode[sk.ID] = sk.Code
+	}
+
 	chapters := make([]ChapterView, 0, len(units))
 	for _, u := range units {
 		done := 0
@@ -123,10 +134,15 @@ func (s *JourneyService) Map(ctx context.Context, userID string) (*JourneyMapVie
 			if status == "done" {
 				done++
 			}
+			skill := ""
+			if n.SkillID != nil {
+				skill = skillCode[*n.SkillID]
+			}
 			nodes = append(nodes, JourneyNodeView{
 				NodeID:    n.ID,
 				Title:     n.Title,
 				Type:      n.NodeType,
+				Skill:     skill,
 				Order:     n.OrderIndex,
 				Status:    status,
 				Stars:     stars,

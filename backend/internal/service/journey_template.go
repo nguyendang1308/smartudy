@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"smartudy/backend/internal/journey"
 	"smartudy/backend/internal/store"
 )
 
@@ -27,62 +28,70 @@ func (s *OnboardingService) bandInfoByRange(ctx context.Context, rangeStr string
 	return info, nil
 }
 
-// buildJourneyTemplate produces the initial journey scaffold: 3 short units of
-// lesson nodes (skills assigned round-robin from the active skills) plus a
-// checkpoint/boss capstone each. Content is attached later by the lesson flow.
-func buildJourneyTemplate(levelRange string, skills []store.Skill) []store.UnitTemplate {
-	skillAt := func(i int) *string {
-		if len(skills) == 0 {
+// buildBandUnits converts the structured journey TEMPLATE for a band into
+// store.UnitTemplate rows ready to materialize. Skill codes from the template
+// are resolved to skill ids via skillIDByCode; reward/checkpoint/boss nodes
+// carry no skill. Each node also carries its chapter theme as `topic`, which the
+// lesson flow uses as the ai-service generation topic. levelRange is stamped on
+// every unit (the band's "min-max"). All structure/tuning lives in package
+// internal/journey — this function is pure glue.
+func buildBandUnits(band, levelRange string, skillIDByCode map[string]string) []store.UnitTemplate {
+	tmpl := journey.TemplateForBand(band)
+	skillAt := func(code string) *string {
+		if code == "" {
 			return nil
 		}
-		id := skills[i%len(skills)].ID
-		return &id
-	}
-
-	type unitSpec struct {
-		title   string
-		lessons []string
-		cap     string // capstone node type: checkpoint | boss
-		capName string
-	}
-	specs := []unitSpec{
-		{title: "Khởi động", lessons: []string{"Từ vựng nền tảng", "Ngữ pháp cơ bản", "Nghe hiểu", "Đọc hiểu"}, cap: "checkpoint", capName: "Ôn tập chương"},
-		{title: "Nền tảng", lessons: []string{"Từ vựng chủ đề", "Ngữ pháp ứng dụng", "Nghe hội thoại", "Đọc đoạn văn"}, cap: "boss", capName: "Thử thách chương"},
-		{title: "Tăng tốc", lessons: []string{"Từ vựng nâng cao", "Cấu trúc câu", "Nghe bài giảng", "Đọc hiểu nâng cao"}, cap: "boss", capName: "Thử thách chương"},
-	}
-
-	var units []store.UnitTemplate
-	skillCursor := 0
-	for ui, sp := range specs {
-		u := store.UnitTemplate{OrderIndex: ui + 1, Title: sp.title, LevelRange: levelRange}
-		order := 1
-		for _, title := range sp.lessons {
-			u.Nodes = append(u.Nodes, store.NodeTemplate{
-				OrderIndex: order, SkillID: skillAt(skillCursor), NodeType: "lesson", Title: title,
-			})
-			order++
-			skillCursor++
+		if id, ok := skillIDByCode[code]; ok {
+			return &id
 		}
-		u.Nodes = append(u.Nodes, store.NodeTemplate{OrderIndex: order, SkillID: nil, NodeType: sp.cap, Title: sp.capName})
+		return nil // skill not active/seeded -> leave null (lesson flow guards on it)
+	}
+
+	units := make([]store.UnitTemplate, 0, len(tmpl.Chapters))
+	for _, ch := range tmpl.Chapters {
+		u := store.UnitTemplate{OrderIndex: ch.OrderIndex, Title: ch.Title, LevelRange: levelRange}
+		for _, n := range ch.Nodes {
+			u.Nodes = append(u.Nodes, store.NodeTemplate{
+				OrderIndex: n.OrderIndex,
+				SkillID:    skillAt(n.SkillCode),
+				NodeType:   n.NodeType,
+				Title:      n.Title,
+				Topic:      n.Topic,
+			})
+		}
 		units = append(units, u)
 	}
 	return units
 }
 
-// scaffoldJourney ensures the certificate has a journey (idempotent at the
-// certificate level), then seeds the user's per-node progress with the first
-// node active. Returns the first node.
-func (s *OnboardingService) scaffoldJourney(ctx context.Context, userID, certID, bandRange string) (NodeInfo, error) {
+// BuildJourneyForBand materializes the structured journey for the user's placed
+// band and seeds their per-node progress (first node active, rest locked).
+// Idempotent: the journey is created once per certificate (guarded by ListUnits)
+// and InitUserProgress only inserts missing rows, so a re-run never duplicates a
+// journey or resets real progress. Returns the first node. Replaces the old
+// minimal builder.
+func (s *OnboardingService) BuildJourneyForBand(ctx context.Context, userID, certID, bandRange string) (NodeInfo, error) {
 	units, err := s.journey.ListUnits(ctx, certID)
 	if err != nil {
 		return NodeInfo{}, err
 	}
 	if len(units) == 0 {
+		// Resolve the band label/level_code from the placed score range.
+		bandKey := bandRange
+		if info, err := s.bandInfoByRange(ctx, bandRange); err == nil && info.LevelCode != "" {
+			bandKey = info.LevelCode
+		}
+
 		skills, err := s.ref.ListSkills(ctx, true)
 		if err != nil {
 			return NodeInfo{}, err
 		}
-		if err := s.journey.CreateJourney(ctx, certID, buildJourneyTemplate(bandRange, skills)); err != nil {
+		skillIDByCode := make(map[string]string, len(skills))
+		for _, sk := range skills {
+			skillIDByCode[sk.Code] = sk.ID
+		}
+
+		if err := s.journey.CreateJourney(ctx, certID, buildBandUnits(bandKey, bandRange, skillIDByCode)); err != nil {
 			return NodeInfo{}, err
 		}
 		units, err = s.journey.ListUnits(ctx, certID)

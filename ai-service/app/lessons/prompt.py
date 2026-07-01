@@ -66,6 +66,11 @@ def build_lesson_prompt(params: LessonParams) -> list[Message]:
         "mỗi explanation chỉ 1 câu TIẾNG VIỆT (~15-20 từ), đi thẳng vào lý do đúng.\n"
         " - Đa dạng, không lặp lại bài cũ; tình huống thực tế (công sở, du lịch, email, thông báo...).\n"
         " - Mỗi câu trắc nghiệm có ĐÚNG 4 lựa chọn, chỉ 1 đáp án đúng (answer_index 0..3).\n"
+        " - QUAN TRỌNG: mỗi \"prompt\" là MỘT câu hỏi trực tiếp duy nhất về nội dung (chỉ 1 dấu \"?\"). "
+        "TUYỆT ĐỐI KHÔNG gộp nhiều câu hỏi, KHÔNG viết kiểu \"What is the correct answer? (Choose: ...)\", "
+        "KHÔNG dùng các từ meta như \"correct answer\"/\"choose\"/\"select the\". "
+        "Ví dụ ĐÚNG: \"What does the receptionist offer the guest?\" — Ví dụ SAI: "
+        "\"What is the correct answer? (Choose: What does X give? / What is Y?)\".\n"
         " - CHỈ trả về JSON đúng schema dưới đây, KHÔNG kèm bất kỳ chữ nào khác, không markdown, không ```.\n\n"
         f"SCHEMA JSON (bắt buộc bám đúng cấu trúc):\n{schema}"
     )

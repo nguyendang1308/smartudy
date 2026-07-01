@@ -28,4 +28,16 @@ var (
 	ErrPlacementNotFound    = errors.New("placement test not found")
 	ErrIncompleteOnboarding = errors.New("onboarding steps incomplete")
 	ErrAIUnavailable        = errors.New("ai service unavailable")
+
+	// Companion voice
+	ErrVoiceNotConfigured = errors.New("companion has no voice profile")
+	ErrTTSUnavailable     = errors.New("tts service unavailable")
+
+	// Learning loop (lesson / attempt)
+	ErrNodeNotFound     = errors.New("node not found")
+	ErrNodeLocked       = errors.New("node not accessible")  // no progress row or locked
+	ErrNotALesson       = errors.New("node is not a lesson") // checkpoint/boss have no content yet
+	ErrNoContent        = errors.New("node has no generated content")
+	ErrBadSubmission    = errors.New("invalid submission")
+	ErrQuestionNotFound = errors.New("question not found in lesson")
 )

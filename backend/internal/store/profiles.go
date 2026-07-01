@@ -91,6 +91,19 @@ func (s *ProfileStore) SetCompanion(ctx context.Context, userID, companionID str
 	return nil
 }
 
+// SetDailyGoal updates the user's daily study-time goal (minutes).
+func (s *ProfileStore) SetDailyGoal(ctx context.Context, userID string, minutes int) error {
+	tag, err := s.db.Exec(ctx,
+		`UPDATE user_profiles SET daily_goal_min = $2, updated_at = now() WHERE user_id = $1`, userID, minutes)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // SetOnboarded marks onboarding complete.
 func (s *ProfileStore) SetOnboarded(ctx context.Context, userID string) error {
 	tag, err := s.db.Exec(ctx,

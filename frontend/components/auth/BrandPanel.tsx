@@ -1,4 +1,6 @@
+import { getTranslations } from "next-intl/server";
 import { PIX } from "@/lib/sprites";
+import { Icon, type LucideIcon } from "@/lib/icons";
 
 // Luna avatar for the HUD — same sprite data as the landing page (PIX.luna),
 // rendered to fill its square tile.
@@ -33,7 +35,7 @@ function JourneyNode({
   label,
   variant,
 }: {
-  badge: string;
+  badge: string | LucideIcon;
   label: string;
   variant: "done" | "active" | "locked";
 }) {
@@ -47,10 +49,17 @@ function JourneyNode({
       ? { ...base, width: 28, height: 28, background: "var(--primary-500)", color: "#fff", fontSize: 14, boxShadow: "0 4px 10px rgba(111,79,227,.5)" }
       : variant === "active"
         ? { ...base, width: 32, height: 32, background: "var(--neon)", color: "#1a1030", fontWeight: 800, fontSize: 13, animation: "sd-pulse 2.2s ease-in-out infinite" }
-        : { ...base, width: 28, height: 28, background: "rgba(255,255,255,.06)", border: "1px solid var(--border-2)", color: "var(--text-faint)", fontSize: badge === "🎁" ? 13 : 12 };
+        : { ...base, width: 28, height: 28, background: "rgba(255,255,255,.06)", border: "1px solid var(--border-2)", color: "var(--text-faint)", fontSize: badge === Icon.Reward ? 13 : 12 };
+  let badgeContent: React.ReactNode;
+  if (typeof badge === "string") {
+    badgeContent = badge;
+  } else {
+    const BadgeGlyph = badge;
+    badgeContent = <BadgeGlyph size={14} aria-hidden />;
+  }
   return (
     <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-      <span style={badgeStyle}>{badge}</span>
+      <span style={badgeStyle}>{badgeContent}</span>
       <span style={{ fontSize: 10, fontWeight: variant === "active" ? 700 : undefined, color: variant === "active" ? "var(--accent)" : "var(--text-faint)" }}>
         {label}
       </span>
@@ -58,7 +67,8 @@ function JourneyNode({
   );
 }
 
-export function BrandPanel() {
+export async function BrandPanel() {
+  const t = await getTranslations("brand");
   return (
     <div
       className="sd-brand-panel"
@@ -115,13 +125,13 @@ export function BrandPanel() {
             borderRadius: 999,
           }}
         >
-          🎮 Học vui mỗi ngày
+          <Icon.Game size={14} aria-hidden /> {t("badge")}
         </span>
         <h1 style={{ fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: 38, lineHeight: 1.1, letterSpacing: "-.02em", color: "#fff", margin: "18px 0 10px" }}>
-          Học tiếng Anh <span className="neon-text">như chơi game.</span>
+          {t("headingLead")} <span className="neon-text">{t("headingHighlight")}</span>
         </h1>
         <p style={{ fontSize: 15, lineHeight: 1.6, color: "var(--text-muted)", maxWidth: "34ch", margin: 0 }}>
-          Gom XP, giữ streak và lên cấp cùng Luna — bạn đồng hành AI luyện TOEIC mỗi ngày.
+          {t("subtitle")}
         </p>
       </div>
 
@@ -163,9 +173,9 @@ export function BrandPanel() {
           <div style={{ minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
               <span style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 15, color: "var(--text)" }}>Luna</span>
-              <span style={{ fontSize: 11, fontWeight: 600, color: "var(--success)" }}>● đang chờ bạn</span>
+              <span style={{ fontSize: 11, fontWeight: 600, color: "var(--success)" }}>● {t("lunaStatus")}</span>
             </div>
-            <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.45 }}>Chào bạn! Cùng vào trận tiếp nha 🌙</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.45 }}>{t("lunaGreeting")}</div>
           </div>
         </div>
 
@@ -184,7 +194,9 @@ export function BrandPanel() {
             }}
           >
             <div style={{ width: 62, height: 62, borderRadius: "50%", background: "#15102e", display: "grid", placeItems: "center", textAlign: "center" }}>
-              <div style={{ fontSize: 18, lineHeight: 1, animation: "sd-flame 1.6s ease-in-out infinite" }}>🔥</div>
+              <div style={{ lineHeight: 1, animation: "sd-flame 1.6s ease-in-out infinite" }}>
+                <Icon.Streak size={18} aria-hidden />
+              </div>
               <div style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 18, color: "#fff", lineHeight: 1.1 }}>5</div>
             </div>
           </div>
@@ -205,30 +217,33 @@ export function BrandPanel() {
                   borderRadius: 999,
                 }}
               >
-                <span style={{ color: "var(--xp-500)" }}>◆</span> Level 4
+                <span style={{ color: "var(--xp-500)", display: "inline-flex" }}>
+                  <Icon.Level size={13} aria-hidden />
+                </span>{" "}
+                {t("level")}
               </span>
-              <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 13, color: "var(--text-muted)" }}>620 / 1.000 XP</span>
+              <span style={{ fontFamily: "var(--font-numeric)", fontWeight: 700, fontSize: 13, color: "var(--text-muted)" }}>{t("xpProgress")}</span>
             </div>
             <div style={{ height: 11, borderRadius: 999, background: "rgba(255,255,255,.08)", overflow: "hidden", boxShadow: "inset 0 1px 2px rgba(0,0,0,.35)" }}>
               <div style={{ height: "100%", width: "62%", borderRadius: 999, background: "var(--neon)", boxShadow: "0 0 14px rgba(255,98,56,.5)" }} />
             </div>
-            <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-faint)" }}>Còn 380 XP nữa là lên Level 5 🎉</div>
+            <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-faint)" }}>{t("levelUpHint")}</div>
           </div>
         </div>
 
         {/* journey nodes */}
         <div style={{ borderTop: "1px solid var(--border)", paddingTop: 15 }}>
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".07em", textTransform: "uppercase", color: "var(--text-faint)", marginBottom: 12 }}>
-            Lộ trình hôm nay
+            {t("journeyTitle")}
           </div>
           <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div aria-hidden="true" style={{ position: "absolute", left: 14, right: 14, top: 14, height: 3, borderRadius: 2, background: "rgba(255,255,255,.1)" }} />
             <div aria-hidden="true" style={{ position: "absolute", left: 14, width: "34%", top: 14, height: 3, borderRadius: 2, background: "var(--neon)" }} />
-            <JourneyNode badge="✓" label="Part 1" variant="done" />
-            <JourneyNode badge="✓" label="Part 2" variant="done" />
-            <JourneyNode badge="★" label="Đang học" variant="active" />
-            <JourneyNode badge="🔒" label="Part 5" variant="locked" />
-            <JourneyNode badge="🎁" label="Thưởng" variant="locked" />
+            <JourneyNode badge={Icon.Check} label={t("nodePart1")} variant="done" />
+            <JourneyNode badge={Icon.Check} label={t("nodePart2")} variant="done" />
+            <JourneyNode badge={Icon.Star} label={t("nodeLearning")} variant="active" />
+            <JourneyNode badge={Icon.Lock} label={t("nodePart5")} variant="locked" />
+            <JourneyNode badge={Icon.Reward} label={t("nodeReward")} variant="locked" />
           </div>
         </div>
       </div>

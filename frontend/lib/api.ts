@@ -54,8 +54,17 @@ async function request<T>(method: string, path: string, body?: unknown, auth = f
 
   const data = await res.json().catch(() => ({}) as Record<string, unknown>);
   if (!res.ok) {
-    // Expired/invalid session: clear it so guards bounce to /auth.
-    if (res.status === 401) clearSession();
+    // A 401 on an authenticated request means the session is dead (expired token,
+    // or the user no longer exists after a DB reset). Clear it and bounce to the
+    // landing page so a stale token doesn't strand the user on onboarding. (We
+    // gate on `auth` so a failed login — also 401 — doesn't redirect.)
+    if (res.status === 401 && auth) {
+      clearSession();
+      if (typeof window !== "undefined") {
+        const p = window.location.pathname;
+        if (p !== "/" && p !== "/auth" && p !== "/verify") window.location.href = "/";
+      }
+    }
     throw new ApiError(
       (data as { error?: string }).error || "Đã có lỗi xảy ra, vui lòng thử lại.",
       {
@@ -81,7 +90,51 @@ function authPost<T>(path: string, body?: unknown): Promise<T> {
   return request<T>("POST", path, body, true);
 }
 
-export function register(input: { email: string; password: string; name: string }) {
+// ----- read-through cache for idempotent GETs --------------------------------
+// Client-side nav (e.g. Học ⇄ Tiến độ) remounts pages, so each visit refires the
+// page's useEffect fetch. A short TTL cache + in-flight de-duplication keeps that
+// from hammering the backend: a cached value is reused within `ttl`, and parallel
+// callers for the same path share one request. Module state survives SPA nav (but
+// not a full reload), so the "Thử lại" buttons (which call location.reload) always
+// hit the network fresh. Cleared on logout via clearSession().
+const CACHE_TTL = 60_000; // 1 min — fresh enough for stats, kills nav spam
+const cacheStore = new Map<string, { at: number; data: unknown }>();
+const inflight = new Map<string, Promise<unknown>>();
+
+function cachedGet<T>(path: string, ttl = CACHE_TTL): Promise<T> {
+  const hit = cacheStore.get(path);
+  if (hit && Date.now() - hit.at < ttl) return Promise.resolve(hit.data as T);
+
+  const pending = inflight.get(path);
+  if (pending) return pending as Promise<T>;
+
+  const p = authGet<T>(path)
+    .then((data) => {
+      cacheStore.set(path, { at: Date.now(), data });
+      return data;
+    })
+    .finally(() => {
+      inflight.delete(path);
+    });
+  inflight.set(path, p);
+  return p as Promise<T>;
+}
+
+// Drop cached reads. Call after a mutation that changes them, or pass no path to
+// clear everything (e.g. on logout).
+export function invalidateCache(path?: string) {
+  if (path) {
+    cacheStore.delete(path);
+    inflight.delete(path);
+  } else {
+    cacheStore.clear();
+    inflight.clear();
+  }
+}
+
+// The 3 bot-protected endpoints accept an optional turnstileToken (Cloudflare
+// Turnstile). The backend rejects with { code: "captcha_failed" } when required.
+export function register(input: { email: string; password: string; name: string; turnstileToken?: string }) {
   return post<{ message: string; email: string }>("/auth/register", input);
 }
 
@@ -89,11 +142,11 @@ export function verifyOtp(input: { email: string; code: string }) {
   return post<AuthResult>("/auth/verify-otp", input);
 }
 
-export function resendOtp(input: { email: string }) {
+export function resendOtp(input: { email: string; turnstileToken?: string }) {
   return post<{ message: string }>("/auth/resend-otp", input);
 }
 
-export function login(input: { email: string; password: string }) {
+export function login(input: { email: string; password: string; turnstileToken?: string }) {
   return post<AuthResult>("/auth/login", input);
 }
 
@@ -127,6 +180,7 @@ export function clearSession() {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  invalidateCache(); // don't leak one user's cached reads into the next session
 }
 
 // ===========================================================================
@@ -166,15 +220,24 @@ export interface SelfAssessmentResult {
 
 export interface PlacementQuestion {
   id: string;
-  skill_id: string;
   prompt: string;
   options: string[];
-  context: string; // reading passage / listening transcript the question is about
+}
+
+// One section of the placement test: a reading passage OR a listening audio clip,
+// followed by its answer-free questions. audio_error=true means audio couldn't be
+// generated (show a "đang tạo audio, thử lại" notice).
+export interface PlacementSection {
+  skill: string; // "reading" | "listening"
+  passage?: string;
+  audio_url?: string;
+  audio_error?: boolean;
+  questions: PlacementQuestion[];
 }
 
 export interface PlacementTest {
   test_id: string;
-  questions: PlacementQuestion[];
+  sections: PlacementSection[];
   fallback_used: boolean;
 }
 
@@ -213,7 +276,7 @@ export interface HomePayload {
   profile: { current_band: string; level_label: string };
   stats: { xp: number; level: number; xp_into_level: number; xp_to_next: number; streak: number };
   daily_goal: { target_min: number; progress_min: number };
-  quests_today: { title: string; reward_xp: number; progress: number; target: number; completed: boolean }[];
+  quests_today: { code: string; title: string; reward_xp: number; progress: number; target: number; completed: boolean }[];
   next_lesson: { node_id: string; title: string; skill: string; chapter: string; label: string } | null;
 }
 
@@ -221,6 +284,7 @@ export interface JourneyNode {
   node_id: string;
   title: string;
   type: string;
+  skill: string; // "reading" | "listening" | "" (checkpoint/boss/reward)
   order: number;
   status: "locked" | "active" | "done";
   stars: number | null;
@@ -241,6 +305,206 @@ export interface JourneyMap {
   current_node_id: string | null;
 }
 
-export const getHome = () => authGet<HomePayload>("/home");
-export const getJourney = () => authGet<JourneyMap>("/journey");
-export const getQuestsToday = () => authGet<{ quests: HomePayload["quests_today"] }>("/quests/today");
+// Public URL that streams a companion's voice-preview WAV. Safe to drop straight
+// into `new Audio(...)` / an <audio src> — the endpoint requires no auth header.
+export function companionPreviewVoiceUrl(slug: string): string {
+  return `${API_BASE}/companions/${encodeURIComponent(slug)}/preview-voice`;
+}
+
+// ----- companions (Character screen) -----
+export interface Companion {
+  id: string;
+  slug: string;
+  name: string;
+  persona: string | null;
+  avatar_url: string | null;
+  sort_order: number;
+}
+
+export const getCompanions = () => cachedGet<{ companions: Companion[] }>("/companions");
+
+// Change the user's active companion (reuses the onboarding setter; it just
+// updates user_profiles.companion_id). Drops the cached Home read so the
+// sidebar/greeting reflect the new companion on next visit.
+export function changeCompanion(companion_id: string) {
+  return setCompanion(companion_id).then((r) => {
+    invalidateCache("/home");
+    return r;
+  });
+}
+
+export const getHome = () => cachedGet<HomePayload>("/home");
+export const getJourney = () => cachedGet<JourneyMap>("/journey");
+export const getQuestsToday = () => cachedGet<{ quests: HomePayload["quests_today"] }>("/quests/today");
+
+// ===========================================================================
+// Lesson (learning loop) — one journey node = one lesson.
+// ===========================================================================
+
+// What GET returns: questions WITHOUT answers (answer_index/explanation stay
+// server-side until the lesson is submitted).
+export interface LessonQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+}
+
+export interface LessonPayload {
+  node: { id: string; title: string; skill: string; type: string };
+  lesson: {
+    passage?: string;
+    audio_url?: string;
+    transcript?: string; // listening only — shown after the learner answers
+    questions: LessonQuestion[];
+  };
+}
+
+// Per-question verdict for the "check as you go" (Listening) flow. Reveals ONE
+// question's answer + explanation without recording an attempt or rewarding.
+export interface CheckResult {
+  is_correct: boolean;
+  answer_index: number;
+  explanation: string;
+}
+
+export const checkNodeAnswer = (nodeId: string, input: { question_id: string; choice_index: number }) =>
+  authPost<CheckResult>(`/nodes/${encodeURIComponent(nodeId)}/check`, input);
+
+export interface SubmitAnswer {
+  question_id: string;
+  choice_index: number;
+}
+
+// Per-question verdict, revealed only in the submit response.
+export interface ReviewItem {
+  question_id: string;
+  your_choice: number;
+  answer_index: number;
+  is_correct: boolean;
+  explanation: string;
+}
+
+export interface LessonQuestView {
+  code: string;
+  title: string;
+  progress: number;
+  target: number;
+  completed: boolean;
+  just_completed: boolean; // transitioned to completed on THIS submit
+  reward_xp: number;
+}
+
+// A badge newly granted by this submission (drives the achievement celebration).
+export interface EarnedBadge {
+  code: string;
+  title: string;
+  icon: string;
+}
+
+export interface SubmitResult {
+  correct: number;
+  total: number;
+  score: number;
+  stars: number;
+  xp_earned: number;
+  xp_total: number;
+  level: number;
+  level_up: boolean;
+  streak: number;
+  quests: LessonQuestView[];
+  badges: EarnedBadge[];
+  next_node: { id: string; title: string } | null;
+  review: ReviewItem[];
+}
+
+export const getNodeLesson = (nodeId: string) =>
+  authGet<LessonPayload>(`/nodes/${encodeURIComponent(nodeId)}/lesson`);
+
+// ===========================================================================
+// Progress / analytics
+// ===========================================================================
+
+export interface ProgressOverview {
+  band: string;
+  level: number;
+  xp: number;
+  xp_into_level: number;
+  xp_to_next: number;
+  level_label: string;
+  streak: number;
+  longest_streak: number;
+  lessons_done: number;
+  total_time_min: number;
+  overall_accuracy: number;
+}
+
+// One day of the accuracy series; reading/listening are null when that skill
+// wasn't practised that day.
+export interface AccuracyPoint {
+  date: string; // YYYY-MM-DD
+  reading: number | null;
+  listening: number | null;
+}
+
+export interface SkillStat {
+  skill: string; // "reading" | "listening"
+  attempts: number;
+  avg_accuracy: number;
+}
+
+export interface SessionView {
+  attempt_id: string;
+  date: string; // RFC3339
+  node_title: string;
+  skill: string;
+  score: number;
+  stars: number;
+  correct: number;
+  total: number;
+  duration_sec: number;
+}
+
+export interface BadgeView {
+  code: string;
+  title: string;
+  description: string;
+  icon: string;
+  earned: boolean;
+  earned_at: string | null;
+  progress: { current: number; target: number } | null;
+}
+
+export interface ProgressPayload {
+  overview: ProgressOverview;
+  accuracy: AccuracyPoint[];
+  skills: SkillStat[];
+  sessions: SessionView[];
+  badges: BadgeView[];
+}
+
+export const getProgress = (range = 14) =>
+  cachedGet<ProgressPayload>(`/progress?range=${encodeURIComponent(range)}`);
+
+// ===========================================================================
+// Profile settings
+// ===========================================================================
+
+// Update the daily study-time goal (minutes). Drops the cached Home read so the
+// daily-goal ring reflects the new target on next visit.
+export function setDailyGoal(minutes: number) {
+  return authPost<{ ok: boolean; minutes: number }>("/me/daily-goal", { minutes }).then((r) => {
+    invalidateCache("/home");
+    return r;
+  });
+}
+
+export function submitNode(nodeId: string, input: { answers: SubmitAnswer[]; duration_sec: number }) {
+  return authPost<SubmitResult>(`/nodes/${encodeURIComponent(nodeId)}/submit`, input).then((r) => {
+    // Completing a lesson changes XP/streak/quests/journey progress — drop the
+    // cached Home & Journey reads so the next visit reflects the new state.
+    invalidateCache("/home");
+    invalidateCache("/journey");
+    invalidateCache("/quests/today");
+    return r;
+  });
+}

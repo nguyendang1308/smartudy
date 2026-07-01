@@ -71,6 +71,24 @@ services:
       timeout: 5s
       retries: 10
 
+  # --- One-shot: create the audio bucket the TTS service uploads to, then exit.
+  # Runs on every `up` (idempotent), so `down -v` + `up` never leaves /tts/store
+  # failing with NoSuchBucket. Public-download so the returned URLs are playable.
+  minio-init:
+    image: minio/mc:latest
+    container_name: smartudy-minio-init
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mc alias set local http://minio:9000 minioadmin minioadmin &&
+        mc mb --ignore-existing local/smartudy-audio &&
+        mc anonymous set download local/smartudy-audio &&
+        echo "minio-init: bucket smartudy-audio ready"
+    depends_on:
+      minio:
+        condition: service_healthy
+
   # --- One-shot DB migration: applies backend/migrations then exits. ---
   migrate:
     image: migrate/migrate:v4.17.1
@@ -108,7 +126,7 @@ services:
       - "9000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/health')"]
-      interval: 10s
+      interval: 60s
       timeout: 5s
       retries: 5
 
@@ -151,7 +169,14 @@ services:
   # --- Frontend (Next.js standalone). NEXT_PUBLIC_API_BASE_URL is baked at
   # build time; the default (http://localhost:8080) is what the browser uses.
   frontend:
-    build: ../frontend
+    build:
+      context: ../frontend
+      args:
+        # NEXT_PUBLIC_* are baked into the client bundle at build time. Set a real
+        # Turnstile site key here (or via shell env) to drop the dev "test key" banner.
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
+        NEXT_PUBLIC_AI_BASE_URL: ${NEXT_PUBLIC_AI_BASE_URL:-http://localhost:9000}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-0x4AAAAAADrSrjCD3J7M8HVq}
     container_name: smartudy-frontend
     restart: unless-stopped
     environment:

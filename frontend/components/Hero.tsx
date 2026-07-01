@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { PixelSprite } from "@/components/PixelSprite";
+import { Icon } from "@/lib/icons";
+import { getTranslations } from "next-intl/server";
 
-export function Hero() {
+export async function Hero() {
+  const t = await getTranslations("landing");
   return (
     <section className="hero">
       <div className="deco" aria-hidden="true">
@@ -36,29 +39,34 @@ export function Hero() {
 
       <div className="wrap hero-grid">
         <div>
-          <span className="eyebrow">🎮 Luyện thi TOEIC cùng AI</span>
+          <span className="eyebrow" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <Icon.Game size={16} aria-hidden /> {t("hero.eyebrow")}
+          </span>
           <h1>
-            Biến việc luyện thi thành <span className="neon-text">cuộc chơi</span> mỗi ngày.
+            {t.rich("hero.title", { neon: (c) => <span className="neon-text">{c}</span> })}
           </h1>
           <div className="tag-neon">
-            <span>HỌC NHƯ CHƠI GAME</span>
+            <span>{t("hero.tag")}</span>
           </div>
-          <p className="lead">
-            Smartudy tạo lộ trình TOEIC bằng AI — bài học không trùng, có nhân vật AI luyện Nghe &amp; Nói cùng bạn, gom
-            XP và giữ streak để tiến mỗi ngày.
-          </p>
+          <p className="lead">{t("hero.lead")}</p>
           <div className="hero-actions">
             <Link href="/auth" className="btn btn-neon btn-lg">
-              Bắt đầu miễn phí
+              {t("hero.ctaPrimary")}
             </Link>
             <a href="#how" className="btn btn-ghost btn-lg">
-              Xem cách hoạt động
+              {t("hero.ctaSecondary")}
             </a>
           </div>
           <div className="trust">
-            <span>✓ Miễn phí để bắt đầu</span>
-            <span>✓ Không cần thẻ</span>
-            <span>✓ ~5 phút mỗi ngày</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Icon.Check size={16} aria-hidden /> {t("hero.trust1")}
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Icon.Check size={16} aria-hidden /> {t("hero.trust2")}
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Icon.Check size={16} aria-hidden /> {t("hero.trust3")}
+            </span>
           </div>
         </div>
 
@@ -67,16 +75,18 @@ export function Hero() {
             <i />
           </div>
           <div className="stage">
-            <PixelSprite name="luna" className="luna-hero" ariaLabel="Luna — nhân vật AI pixel" />
+            <PixelSprite name="luna" className="luna-hero" ariaLabel={t("hero.lunaAlt")} />
             <div className="speech">
-              Chào bạn! Mình là <b>Luna</b> 🌙
+              {t.rich("hero.speechLine1", { b: (c) => <b>{c}</b> })}
               <br />
-              Vào trận tiếp nha!
+              {t("hero.speechLine2")}
             </div>
-            <span className="hchip streak">
-              🔥 <span className="num">5</span>
+            <span className="hchip streak" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Icon.Streak size={18} aria-hidden /> <span className="num">5</span>
             </span>
-            <span className="hchip xp">⚡ +12 XP</span>
+            <span className="hchip xp" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Icon.Xp size={18} aria-hidden /> +12 XP
+            </span>
             <span className="hchip lv">
               Lv <span className="num">4</span>
             </span>
