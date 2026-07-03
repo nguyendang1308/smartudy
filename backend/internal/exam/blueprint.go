@@ -52,7 +52,7 @@ const PresetFull = "full"
 var presets = map[string][]Part{
 	PresetFull: {
 		// --- Listening (Parts 1-4) ---
-		{Code: "photo", Skill: "listening", PartNo: 1, NumQuestions: 6, NumOptions: 4, Audio: true, OnScreenText: false, GroupSize: 1, Enabled: false}, // reserved slot — làm sau
+		{Code: "photo", Skill: "listening", PartNo: 1, NumQuestions: 6, NumOptions: 4, Audio: true, OnScreenText: false, GroupSize: 1, Enabled: false},             // reserved slot — làm sau
 		{Code: "question_response", Skill: "listening", PartNo: 2, NumQuestions: 25, NumOptions: 3, Audio: true, OnScreenText: false, GroupSize: 1, Enabled: true}, // 3 lựa chọn A/B/C, audio-only
 		{Code: "conversation", Skill: "listening", PartNo: 3, NumQuestions: 39, NumOptions: 4, Audio: true, OnScreenText: true, GroupSize: 3, Enabled: true},
 		{Code: "talk", Skill: "listening", PartNo: 4, NumQuestions: 30, NumOptions: 4, Audio: true, OnScreenText: true, GroupSize: 3, Enabled: true},

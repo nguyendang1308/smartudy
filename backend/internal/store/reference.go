@@ -220,6 +220,25 @@ func (s *ReferenceStore) GetBandByMinMax(ctx context.Context, min, max int) (*Ba
 	return &b, nil
 }
 
+// ListBands returns all TOEIC bands ordered by ascending score.
+func (s *ReferenceStore) ListBands(ctx context.Context) ([]Band, error) {
+	rows, err := s.db.Query(ctx,
+		`SELECT id, min_score, max_score, level_code, cefr, label FROM toeic_bands ORDER BY min_score`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Band
+	for rows.Next() {
+		var b Band
+		if err := rows.Scan(&b.ID, &b.MinScore, &b.MaxScore, &b.LevelCode, &b.CEFR, &b.Label); err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, rows.Err()
+}
+
 func (s *ReferenceStore) GetBandByLevelCode(ctx context.Context, code string) (*Band, error) {
 	var b Band
 	err := s.db.QueryRow(ctx,

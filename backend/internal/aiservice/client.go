@@ -41,10 +41,10 @@ type lessonContent struct {
 
 // GenerateParams is the POST /generate request body (matches LessonParams).
 type GenerateParams struct {
-	Cert         string `json:"cert"`
-	Skill        string `json:"skill"`
+	Cert  string `json:"cert"`
+	Skill string `json:"skill"`
 	// Part is required when Skill == "grammar" (5 = Incomplete Sentences,
-	// 6 = Text Completion). Omitted for reading/listening.
+	// 6 = Text Completion) and for exam items (2..7). Omitted otherwise.
 	Part         *int   `json:"part,omitempty"`
 	LevelRange   string `json:"level_range"`
 	Topic        string `json:"topic"`
@@ -53,6 +53,10 @@ type GenerateParams struct {
 	// lessons=medium, checkpoints=medium, bosses=hard. Omitted when empty.
 	Difficulty string `json:"difficulty,omitempty"`
 	Seed       *int   `json:"seed,omitempty"`
+	// Exam selects the exam item-bank models (parts 2..7). Count is an optional
+	// quantity hint; the endpoint still returns one item per call.
+	Exam  bool `json:"exam,omitempty"`
+	Count *int `json:"count,omitempty"`
 }
 
 // GenerateResult is the parsed /generate response.
@@ -101,6 +105,60 @@ func (c *Client) Configured() bool { return c.baseURL != "" }
 // error, non-2xx status, or malformed body is returned as an error so the
 // caller can map it to a 502.
 func (c *Client) Generate(ctx context.Context, p GenerateParams) (*GenerateResult, error) {
+	raw, err := c.post(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	var out GenerateResult
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("aiservice: decode body: %w", err)
+	}
+	if len(out.Content.Questions) == 0 {
+		return nil, fmt.Errorf("aiservice: no questions in response")
+	}
+	return &out, nil
+}
+
+// ExamResult is a /generate response for an exam item. Content is kept raw so it
+// can be stored verbatim in generated_contents; item shapes differ per part
+// (Part 2 has no questions[] array, only options).
+type ExamResult struct {
+	ContentHash  string          `json:"content_hash"`
+	Provider     string          `json:"provider"`
+	FallbackUsed bool            `json:"fallback_used"`
+	AudioErr     bool            `json:"audio_error"`
+	Content      json.RawMessage `json:"content"`
+}
+
+// AudioURL extracts audio_url from the raw exam content (empty if none).
+func (r *ExamResult) AudioURL() string {
+	var c struct {
+		AudioURL string `json:"audio_url"`
+	}
+	_ = json.Unmarshal(r.Content, &c)
+	return c.AudioURL
+}
+
+// GenerateExam calls POST /generate with exam=true and returns the raw item.
+// Unlike Generate it does NOT require a questions[] array (Part 2 has none).
+func (c *Client) GenerateExam(ctx context.Context, p GenerateParams) (*ExamResult, error) {
+	p.Exam = true
+	raw, err := c.post(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	var out ExamResult
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("aiservice: decode body: %w", err)
+	}
+	if out.ContentHash == "" || len(out.Content) == 0 {
+		return nil, fmt.Errorf("aiservice: empty exam item in response")
+	}
+	return &out, nil
+}
+
+// post sends the request and returns the raw response body (validated 2xx).
+func (c *Client) post(ctx context.Context, p GenerateParams) ([]byte, error) {
 	if !c.Configured() {
 		return nil, fmt.Errorf("aiservice: not configured")
 	}
@@ -127,13 +185,5 @@ func (c *Client) Generate(ctx context.Context, p GenerateParams) (*GenerateResul
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("aiservice: status %d: %s", resp.StatusCode, string(raw))
 	}
-
-	var out GenerateResult
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, fmt.Errorf("aiservice: decode body: %w", err)
-	}
-	if len(out.Content.Questions) == 0 {
-		return nil, fmt.Errorf("aiservice: no questions in response")
-	}
-	return &out, nil
+	return raw, nil
 }
