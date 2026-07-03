@@ -82,16 +82,16 @@ func TestBuildAccuracySeriesMergesSameDay(t *testing.T) {
 }
 
 func TestBuildSkillStats(t *testing.T) {
-	// Only reading practised -> listening still present with zeros, order stable.
+	// Only reading practised -> listening + grammar still present with zeros, order stable.
 	rows := []store.SkillAgg{
 		{Skill: "reading", Attempts: 3, Correct: 6, Total: 8},
 	}
 	out := buildSkillStats(rows)
-	if len(out) != 2 {
-		t.Fatalf("want 2 skills, got %d", len(out))
+	if len(out) != 3 {
+		t.Fatalf("want 3 skills, got %d", len(out))
 	}
-	if out[0].Skill != "reading" || out[1].Skill != "listening" {
-		t.Errorf("order = %s,%s want reading,listening", out[0].Skill, out[1].Skill)
+	if out[0].Skill != "reading" || out[1].Skill != "listening" || out[2].Skill != "grammar" {
+		t.Errorf("order = %s,%s,%s want reading,listening,grammar", out[0].Skill, out[1].Skill, out[2].Skill)
 	}
 	if out[0].Attempts != 3 || out[0].AvgAccuracy != 75 {
 		t.Errorf("reading = %+v", out[0])

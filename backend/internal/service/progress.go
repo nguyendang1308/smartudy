@@ -75,8 +75,8 @@ type ProgressPayload struct {
 	Badges   []BadgeView      `json:"badges"`
 }
 
-// The two active skills the Progress screen always reports (0 if unpractised).
-var progressSkills = []string{"reading", "listening"}
+// The active skills the Progress screen always reports (0 if unpractised).
+var progressSkills = []string{"reading", "listening", "grammar"}
 
 // ProgressService assembles the Progress screen payload from analytics + badges.
 type ProgressService struct {
@@ -317,10 +317,15 @@ func buildSkillStats(rows []store.SkillAgg) []SkillStat {
 			out = append(out, SkillStat{Skill: code, Attempts: 0, AvgAccuracy: 0})
 		}
 	}
-	// Keep any extra skills (speaking/writing) after the two primaries, stable.
+	// Keep any extra skills (speaking/writing) after the primaries, stable —
+	// excluding the ones already emitted from progressSkills (avoids duplicates).
+	primary := make(map[string]bool, len(progressSkills))
+	for _, code := range progressSkills {
+		primary[code] = true
+	}
 	extra := make([]SkillStat, 0)
 	for _, r := range rows {
-		if r.Skill != "reading" && r.Skill != "listening" {
+		if !primary[r.Skill] {
 			extra = append(extra, SkillStat{Skill: r.Skill, Attempts: r.Attempts, AvgAccuracy: roundPct(r.Correct, r.Total)})
 		}
 	}

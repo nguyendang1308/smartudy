@@ -17,6 +17,7 @@ type Node struct {
 	SkillID    *string
 	ContentID  *string
 	NodeType   string
+	Part       *int // 5|6 for grammar nodes, nil otherwise
 	Title      string
 	Topic      string
 	// From the owning unit:
@@ -44,7 +45,7 @@ func (s *LessonStore) GetNode(ctx context.Context, nodeID string) (*Node, error)
 }
 
 const nodeSelect = `
-	SELECT n.id, n.unit_id, n.order_index, n.skill_id, n.content_id, n.node_type, n.title, COALESCE(n.topic, ''),
+	SELECT n.id, n.unit_id, n.order_index, n.skill_id, n.content_id, n.node_type, n.part, n.title, COALESCE(n.topic, ''),
 	       u.order_index, u.certificate_id, COALESCE(u.level_range, '')
 	FROM journey_nodes n
 	JOIN journey_units u ON u.id = n.unit_id`
@@ -55,13 +56,18 @@ type rowScanner interface {
 
 func scanNode(row rowScanner) (*Node, error) {
 	var n Node
-	err := row.Scan(&n.ID, &n.UnitID, &n.OrderIndex, &n.SkillID, &n.ContentID, &n.NodeType, &n.Title, &n.Topic,
+	var part *int16
+	err := row.Scan(&n.ID, &n.UnitID, &n.OrderIndex, &n.SkillID, &n.ContentID, &n.NodeType, &part, &n.Title, &n.Topic,
 		&n.UnitOrderIndex, &n.CertificateID, &n.LevelRange)
 	if err == pgx.ErrNoRows {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
+	}
+	if part != nil {
+		v := int(*part)
+		n.Part = &v
 	}
 	return &n, nil
 }

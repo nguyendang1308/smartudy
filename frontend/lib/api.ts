@@ -350,8 +350,9 @@ export interface LessonQuestion {
 }
 
 export interface LessonPayload {
-  node: { id: string; title: string; skill: string; type: string };
+  node: { id: string; title: string; skill: string; type: string; part?: number };
   lesson: {
+    part?: number; // 5|6 for grammar (Part 5 sentences / Part 6 cloze)
     passage?: string;
     audio_url?: string;
     transcript?: string; // listening only — shown after the learner answers

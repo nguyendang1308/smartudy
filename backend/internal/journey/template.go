@@ -30,6 +30,7 @@ import "strings"
 const (
 	SkillReading   = "reading"
 	SkillListening = "listening"
+	SkillGrammar   = "grammar"
 )
 
 // ---- Node types ----------------------------------------------------------
@@ -45,23 +46,25 @@ const (
 // A pattern is an ordered list of these. R/L are lesson nodes with a skill;
 // C/B/W are checkpoint/boss/reward. Add S/Wr for speaking/writing later.
 const (
-	pR = "R" // reading lesson
-	pL = "L" // listening lesson
-	pC = "C" // checkpoint
-	pB = "B" // boss
-	pW = "W" // reward ("win")
+	pR  = "R"  // reading lesson
+	pL  = "L"  // listening lesson
+	pG5 = "G5" // grammar lesson — Part 5 (Incomplete Sentences)
+	pG6 = "G6" // grammar lesson — Part 6 (Text Completion)
+	pC  = "C"  // checkpoint
+	pB  = "B"  // boss
+	pW  = "W"  // reward ("win")
 )
 
-// defaultPattern: [ R, L, R, checkpoint, reward, L, R, boss ] (~8 nodes).
-// Reward sits right after the checkpoint; boss is ALWAYS last. Tunable.
-var defaultPattern = []string{pR, pL, pR, pC, pW, pL, pR, pB}
+// defaultPattern: [ R, grammar(P5), L, checkpoint, reward, grammar(P6), R, L, boss ]
+// (~9 nodes). Grammar sits between skill lessons; boss is ALWAYS last. Tunable.
+var defaultPattern = []string{pR, pG5, pL, pC, pW, pG6, pR, pL, pB}
 
 // bandPattern overrides defaultPattern for specific bands (denser/longer at
 // higher bands). Bands not listed use defaultPattern. Tunable.
 var bandPattern = map[string][]string{
-	// Higher bands get a longer chapter with an extra reading + listening pass.
-	"advanced":   {pR, pL, pR, pC, pW, pL, pR, pL, pR, pB},
-	"proficient": {pR, pL, pR, pC, pW, pL, pR, pL, pR, pB},
+	// Higher bands get a longer chapter with an extra grammar + skill pass.
+	"advanced":   {pR, pG5, pL, pC, pW, pG6, pR, pG5, pL, pR, pB},
+	"proficient": {pR, pG5, pL, pC, pW, pG6, pR, pG5, pL, pR, pB},
 }
 
 // bandChapterCount: chapters per band, denser at higher bands. Tunable.
@@ -147,7 +150,8 @@ const (
 type NodeTemplate struct {
 	OrderIndex int
 	NodeType   string // lesson | checkpoint | boss | reward
-	SkillCode  string // reading | listening | "" for checkpoint/boss/reward
+	SkillCode  string // reading | listening | grammar | "" for checkpoint/boss/reward
+	Part       int    // 5 or 6 for grammar nodes; 0 otherwise
 	Title      string
 	Topic      string // chapter theme; used as the ai-service generation topic
 }
@@ -168,7 +172,7 @@ type Template struct {
 
 // ---- Title helpers (display only; tunable) --------------------------------
 
-func nodeTitle(nodeType, skillCode, theme string) string {
+func nodeTitle(nodeType, skillCode string, part int, theme string) string {
 	switch nodeType {
 	case NodeCheckpoint:
 		return "Checkpoint: " + theme
@@ -182,27 +186,36 @@ func nodeTitle(nodeType, skillCode, theme string) string {
 			return "Reading — " + theme
 		case SkillListening:
 			return "Listening — " + theme
+		case SkillGrammar:
+			if part == 6 {
+				return "Điền đoạn văn — " + theme
+			}
+			return "Ngữ pháp & từ vựng — " + theme
 		default:
 			return theme
 		}
 	}
 }
 
-// patternToken decodes one pattern letter to (nodeType, skillCode).
-func patternToken(tok string) (nodeType, skillCode string) {
+// patternToken decodes one pattern letter to (nodeType, skillCode, part).
+func patternToken(tok string) (nodeType, skillCode string, part int) {
 	switch tok {
 	case pR:
-		return NodeLesson, SkillReading
+		return NodeLesson, SkillReading, 0
 	case pL:
-		return NodeLesson, SkillListening
+		return NodeLesson, SkillListening, 0
+	case pG5:
+		return NodeLesson, SkillGrammar, 5
+	case pG6:
+		return NodeLesson, SkillGrammar, 6
 	case pC:
-		return NodeCheckpoint, ""
+		return NodeCheckpoint, "", 0
 	case pB:
-		return NodeBoss, ""
+		return NodeBoss, "", 0
 	case pW:
-		return NodeReward, ""
+		return NodeReward, "", 0
 	default:
-		return NodeLesson, SkillReading
+		return NodeLesson, SkillReading, 0
 	}
 }
 
@@ -261,12 +274,13 @@ func TemplateForBand(band string) Template {
 			Nodes:      make([]NodeTemplate, 0, len(pattern)),
 		}
 		for ni, tok := range pattern {
-			nodeType, skillCode := patternToken(tok)
+			nodeType, skillCode, part := patternToken(tok)
 			ch.Nodes = append(ch.Nodes, NodeTemplate{
 				OrderIndex: ni + 1,
 				NodeType:   nodeType,
 				SkillCode:  skillCode,
-				Title:      nodeTitle(nodeType, skillCode, theme),
+				Part:       part,
+				Title:      nodeTitle(nodeType, skillCode, part, theme),
 				Topic:      theme,
 			})
 		}

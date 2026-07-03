@@ -5,7 +5,7 @@ import json
 import logging
 import random
 
-from app.lessons.models import LESSON_MODELS, LessonParams
+from app.lessons.models import LessonParams, lesson_model_for
 from app.lessons.prompt import build_lesson_prompt
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ async def generate_lesson(params: LessonParams, gateway, max_retries: int = MAX_
     Returns {content, content_hash, provider, fallback_used}. Raises LessonGenerationError
     when every attempt fails.
     """
-    model_cls = LESSON_MODELS[params.skill]
+    model_cls = lesson_model_for(params.skill, params.part)
     base_seed = params.seed if params.seed is not None else random.randint(1, 1_000_000)
 
     last_error: Exception | None = None

@@ -117,9 +117,15 @@ export function ReadingLesson({ data }: { data: LessonPayload }) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
               <span style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 14.5, color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{data.node.title}</span>
-              <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: "var(--cyan)", background: "rgba(52,214,224,.12)", border: "1px solid rgba(52,214,224,.3)", padding: "3px 9px", borderRadius: 999 }}>
-                <Icon.Reading size={12} aria-hidden /> {t("skill.reading")}
-              </span>
+              {data.node.skill === "grammar" ? (
+                <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: "var(--brand)", background: "rgba(140,111,234,.12)", border: "1px solid rgba(140,111,234,.3)", padding: "3px 9px", borderRadius: 999 }}>
+                  <Icon.Brain size={12} aria-hidden /> {t("skill.grammar")}
+                </span>
+              ) : (
+                <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: "var(--cyan)", background: "rgba(52,214,224,.12)", border: "1px solid rgba(52,214,224,.3)", padding: "3px 9px", borderRadius: 999 }}>
+                  <Icon.Reading size={12} aria-hidden /> {t("skill.reading")}
+                </span>
+              )}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
               <div style={{ flex: 1, height: 7, borderRadius: 999, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>

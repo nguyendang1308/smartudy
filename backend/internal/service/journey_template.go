@@ -51,10 +51,16 @@ func buildBandUnits(band, levelRange string, skillIDByCode map[string]string) []
 	for _, ch := range tmpl.Chapters {
 		u := store.UnitTemplate{OrderIndex: ch.OrderIndex, Title: ch.Title, LevelRange: levelRange}
 		for _, n := range ch.Nodes {
+			var part *int
+			if n.Part != 0 {
+				p := n.Part
+				part = &p
+			}
 			u.Nodes = append(u.Nodes, store.NodeTemplate{
 				OrderIndex: n.OrderIndex,
 				SkillID:    skillAt(n.SkillCode),
 				NodeType:   n.NodeType,
+				Part:       part,
 				Title:      n.Title,
 				Topic:      n.Topic,
 			})

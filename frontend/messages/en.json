@@ -553,10 +553,11 @@
     "chartAria": "Reading and Listening progress chart",
     "legendReading": "Reading",
     "legendListening": "Listening",
-    "readVsListen": "Reading vs Listening",
+    "readVsListen": "Skill comparison",
     "currentAccuracy": "Current accuracy",
     "skillReading": "Reading",
     "skillListening": "Listening",
+    "skillGrammar": "Grammar",
     "lunaTip": "Your <strong>Listening</strong> is {n}% behind Reading. {companion} suggests practicing more <strong>Short talks</strong> this week!",
     "trophiesTitle": "Badge collection",
     "trophiesSubtitle": "Unlock achievements to complete the set",
@@ -624,7 +625,8 @@
     "backAria": "Exit lesson",
     "skill": {
       "reading": "Reading",
-      "listening": "Listening"
+      "listening": "Listening",
+      "grammar": "Grammar"
     },
     "passageLabel": "Passage",
     "highlight": "Highlight",

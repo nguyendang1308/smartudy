@@ -11,6 +11,7 @@ type NodeTemplate struct {
 	OrderIndex int
 	SkillID    *string
 	NodeType   string // lesson | checkpoint | boss | reward
+	Part       *int   // 5|6 for grammar nodes, nil otherwise
 	Title      string
 	Topic      string // chapter theme; stored so the lesson flow can use it as the generation topic
 }
@@ -29,6 +30,7 @@ type JourneyNode struct {
 	OrderIndex int
 	SkillID    *string
 	NodeType   string
+	Part       *int // 5|6 for grammar nodes, nil otherwise
 	Title      string
 	Topic      string
 }
@@ -77,7 +79,7 @@ func (s *JourneyStore) ListUnits(ctx context.Context, certID string) ([]JourneyU
 	}
 
 	nRows, err := s.db.Query(ctx,
-		`SELECT n.id, n.unit_id, n.order_index, n.skill_id, n.node_type, n.title, COALESCE(n.topic, '')
+		`SELECT n.id, n.unit_id, n.order_index, n.skill_id, n.node_type, n.part, n.title, COALESCE(n.topic, '')
 		 FROM journey_nodes n
 		 JOIN journey_units u ON u.id = n.unit_id
 		 WHERE u.certificate_id = $1
@@ -88,8 +90,13 @@ func (s *JourneyStore) ListUnits(ctx context.Context, certID string) ([]JourneyU
 	defer nRows.Close()
 	for nRows.Next() {
 		var n JourneyNode
-		if err := nRows.Scan(&n.ID, &n.UnitID, &n.OrderIndex, &n.SkillID, &n.NodeType, &n.Title, &n.Topic); err != nil {
+		var part *int16
+		if err := nRows.Scan(&n.ID, &n.UnitID, &n.OrderIndex, &n.SkillID, &n.NodeType, &part, &n.Title, &n.Topic); err != nil {
 			return nil, err
+		}
+		if part != nil {
+			v := int(*part)
+			n.Part = &v
 		}
 		if i, ok := idx[n.UnitID]; ok {
 			units[i].Nodes = append(units[i].Nodes, n)
@@ -120,10 +127,14 @@ func (s *JourneyStore) CreateJourney(ctx context.Context, certID string, units [
 			if n.Topic != "" {
 				topic = n.Topic
 			}
+			var part any
+			if n.Part != nil {
+				part = *n.Part
+			}
 			if _, err := tx.Exec(ctx,
-				`INSERT INTO journey_nodes (unit_id, order_index, skill_id, node_type, title, topic)
-				 VALUES ($1, $2, $3, $4, $5, $6)`,
-				unitID, n.OrderIndex, n.SkillID, n.NodeType, n.Title, topic); err != nil {
+				`INSERT INTO journey_nodes (unit_id, order_index, skill_id, node_type, part, title, topic)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+				unitID, n.OrderIndex, n.SkillID, n.NodeType, part, n.Title, topic); err != nil {
 				return err
 			}
 		}

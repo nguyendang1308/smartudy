@@ -450,11 +450,31 @@
     "loadError": "Kết nối có chút trục trặc. Thử lại giúp Luna nhé!",
     "retry": "Thử lại",
     "meta": {
-      "luna": { "role": "Dịu dàng · cho người mới", "specialty": "Người mới bắt đầu", "persona": "Kiên nhẫn, đi từng bước nhỏ và luôn khích lệ." },
-      "kai": { "role": "Năng động · hội thoại", "specialty": "Giao tiếp", "persona": "Vui tính, học qua tình huống đời thường." },
-      "anna": { "role": "Nghiêm túc · kỹ thuật", "specialty": "Ngữ pháp & Mẹo thi", "persona": "Chuẩn chỉnh ngữ pháp và mẹo phòng thi." },
-      "park": { "role": "Hài hước · ghi nhớ lâu", "specialty": "Từ vựng", "persona": "Dạy từ vựng bằng câu chuyện khó quên." },
-      "grace": { "role": "Ấm áp · luyện nghe", "specialty": "Luyện nghe", "persona": "Nói chậm, rõ — hợp khi bạn mới luyện Nghe." }
+      "luna": {
+        "role": "Dịu dàng · cho người mới",
+        "specialty": "Người mới bắt đầu",
+        "persona": "Kiên nhẫn, đi từng bước nhỏ và luôn khích lệ."
+      },
+      "kai": {
+        "role": "Năng động · hội thoại",
+        "specialty": "Giao tiếp",
+        "persona": "Vui tính, học qua tình huống đời thường."
+      },
+      "anna": {
+        "role": "Nghiêm túc · kỹ thuật",
+        "specialty": "Ngữ pháp & Mẹo thi",
+        "persona": "Chuẩn chỉnh ngữ pháp và mẹo phòng thi."
+      },
+      "park": {
+        "role": "Hài hước · ghi nhớ lâu",
+        "specialty": "Từ vựng",
+        "persona": "Dạy từ vựng bằng câu chuyện khó quên."
+      },
+      "grace": {
+        "role": "Ấm áp · luyện nghe",
+        "specialty": "Luyện nghe",
+        "persona": "Nói chậm, rõ — hợp khi bạn mới luyện Nghe."
+      }
     }
   },
   "celebration": {
@@ -553,10 +573,11 @@
     "chartAria": "Biểu đồ tiến bộ Đọc và Nghe",
     "legendReading": "Đọc",
     "legendListening": "Nghe",
-    "readVsListen": "Đọc vs Nghe",
+    "readVsListen": "So sánh kỹ năng",
     "currentAccuracy": "Độ chính xác hiện tại",
     "skillReading": "Đọc",
     "skillListening": "Nghe",
+    "skillGrammar": "Ngữ pháp",
     "lunaTip": "Kỹ năng <strong>Nghe</strong> đang thấp hơn Đọc {n}%. {companion} gợi ý luyện thêm <strong>Short talks</strong> tuần này nhé!",
     "trophiesTitle": "Bộ sưu tập huy hiệu",
     "trophiesSubtitle": "Mở khóa thành tích để gom trọn bộ",
@@ -624,7 +645,8 @@
     "backAria": "Thoát bài học",
     "skill": {
       "reading": "Đọc",
-      "listening": "Nghe"
+      "listening": "Nghe",
+      "grammar": "Ngữ pháp"
     },
     "passageLabel": "Đoạn văn",
     "highlight": "Tô sáng",

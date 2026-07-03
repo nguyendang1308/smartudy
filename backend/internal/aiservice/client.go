@@ -43,6 +43,9 @@ type lessonContent struct {
 type GenerateParams struct {
 	Cert         string `json:"cert"`
 	Skill        string `json:"skill"`
+	// Part is required when Skill == "grammar" (5 = Incomplete Sentences,
+	// 6 = Text Completion). Omitted for reading/listening.
+	Part         *int   `json:"part,omitempty"`
 	LevelRange   string `json:"level_range"`
 	Topic        string `json:"topic"`
 	NumQuestions int    `json:"num_questions"`

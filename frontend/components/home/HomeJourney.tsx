@@ -47,7 +47,9 @@ function greetingText(streak: number, t: TFn): string {
 // book-open, listening → headphones); non-lesson nodes use their type glyph.
 // ---------------------------------------------------------------------------
 function lessonSkillIcon(skill: string): LucideIcon {
-  return skill === "listening" ? Icon.Listening : Icon.Reading;
+  if (skill === "listening") return Icon.Listening;
+  if (skill === "grammar") return Icon.Brain;
+  return Icon.Reading;
 }
 function nodeIcon(type: string, status: string, skill: string): LucideIcon {
   if (type === "boss") return Icon.Boss;

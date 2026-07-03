@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -26,6 +27,7 @@ type lessonQuestion struct {
 // is otherwise identical — that's the only structural difference between skills.
 type lessonContent struct {
 	Skill     string                 `json:"skill"`
+	Part      int                    `json:"part,omitempty"` // 5|6 for grammar
 	Passage   string                 `json:"passage,omitempty"`
 	AudioURL  string                 `json:"audio_url,omitempty"`
 	Script    []aiservice.ScriptLine `json:"script,omitempty"`
@@ -48,11 +50,13 @@ type LessonView struct {
 type LessonNodeView struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
-	Skill string `json:"skill"` // skill code: reading | listening
-	Type  string `json:"type"`  // node_type
+	Skill string `json:"skill"`          // skill code: reading | listening | grammar
+	Type  string `json:"type"`           // node_type
+	Part  int    `json:"part,omitempty"` // 5|6 for grammar
 }
 
 type LessonBodyView struct {
+	Part       int                  `json:"part,omitempty"` // 5|6 for grammar
 	Passage    string               `json:"passage,omitempty"`
 	AudioURL   string               `json:"audio_url,omitempty"`
 	Transcript string               `json:"transcript,omitempty"`
@@ -200,9 +204,14 @@ func (s *LessonService) Lesson(ctx context.Context, userID, nodeID string) (*Les
 		transcript = scriptTranscript(content.Script)
 	}
 
+	part := 0
+	if node.Part != nil {
+		part = *node.Part
+	}
 	return &LessonView{
-		Node: LessonNodeView{ID: node.ID, Title: node.Title, Skill: skillCode, Type: node.NodeType},
+		Node: LessonNodeView{ID: node.ID, Title: node.Title, Skill: skillCode, Type: node.NodeType, Part: part},
 		Lesson: LessonBodyView{
+			Part:       part,
 			Passage:    content.Passage,
 			AudioURL:   content.AudioURL,
 			Transcript: transcript,
@@ -320,9 +329,22 @@ func (s *LessonService) generateAndLink(ctx context.Context, node *store.Node, s
 		return "", err
 	}
 	numQuestions, difficulty := genSpec(node.NodeType)
+	part := 0
+	if node.Part != nil {
+		part = *node.Part
+	}
+	if sk.Code == "grammar" {
+		// Part 6 (cloze) is short (3-4 blanks); Part 5 (sentences) a bit longer.
+		if part == 6 {
+			numQuestions = 4
+		} else {
+			numQuestions = 6
+		}
+	}
 	res, err := s.ai.Generate(ctx, aiservice.GenerateParams{
 		Cert:         cert.Code,
 		Skill:        sk.Code,
+		Part:         node.Part,
 		LevelRange:   node.LevelRange,
 		Topic:        topic,
 		NumQuestions: numQuestions,
@@ -339,7 +361,7 @@ func (s *LessonService) generateAndLink(ctx context.Context, node *store.Node, s
 			AnswerIndex: q.AnswerIndex, Explanation: q.Explanation,
 		})
 	}
-	content := lessonContent{Skill: sk.Code, Questions: qs}
+	content := lessonContent{Skill: sk.Code, Part: part, Questions: qs}
 	audioURL := ""
 	if sk.Code == "listening" {
 		// Listening: ai-service attaches audio_url; that's the only difference.
@@ -347,6 +369,7 @@ func (s *LessonService) generateAndLink(ctx context.Context, node *store.Node, s
 		content.AudioURL = audioURL
 		content.Script = res.Content.Script // store the script so /lesson can build a transcript
 	} else {
+		// Reading passage, or (grammar Part 6) the cloze passage with blanks.
 		content.Passage = res.Passage()
 	}
 
@@ -360,8 +383,24 @@ func (s *LessonService) generateAndLink(ctx context.Context, node *store.Node, s
 // persistFallback stores a built-in sample lesson (ai-service not configured).
 func (s *LessonService) persistFallback(ctx context.Context, node *store.Node, sk *store.Skill) (string, error) {
 	numQuestions, _ := genSpec(node.NodeType)
+	part := 0
+	if node.Part != nil {
+		part = *node.Part
+	}
+	if sk.Code == "grammar" {
+		if part == 6 {
+			numQuestions = 4
+		} else {
+			numQuestions = 6
+		}
+	}
 	qs := make([]lessonQuestion, 0, numQuestions)
-	for i, q := range fallbackQuestions(sk.Code, numQuestions) {
+	// grammar reuses the reading fill-in bank (prompts already contain "____").
+	bankCode := sk.Code
+	if sk.Code == "grammar" {
+		bankCode = "reading"
+	}
+	for i, q := range fallbackQuestions(bankCode, numQuestions) {
 		qs = append(qs, lessonQuestion{
 			ID:          sk.Code + "-" + strconv.Itoa(i+1),
 			Prompt:      q.Prompt,
@@ -370,8 +409,15 @@ func (s *LessonService) persistFallback(ctx context.Context, node *store.Node, s
 			Explanation: q.Explanation,
 		})
 	}
-	content := lessonContent{Skill: sk.Code, Questions: qs}
-	if sk.Code != "listening" {
+	content := lessonContent{Skill: sk.Code, Part: part, Questions: qs}
+	if sk.Code == "grammar" && part == 6 {
+		// Cloze passage with one numbered blank per question (sample).
+		p := "Thông báo mẫu (ai-service chưa cấu hình). "
+		for i := 1; i <= numQuestions; i++ {
+			p += fmt.Sprintf("Sentence %d ___(%d)___ here. ", i, i)
+		}
+		content.Passage = p
+	} else if sk.Code != "listening" {
 		content.Passage = "Sample passage (ai-service chưa cấu hình)."
 	}
 	// Per-node hash so the unique constraint holds without colliding cache rows.

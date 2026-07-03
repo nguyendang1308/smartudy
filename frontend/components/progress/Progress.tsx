@@ -23,8 +23,16 @@ const badgeIcon = (code: string): LucideIcon => BADGE_ICONS[code] ?? Icon.Badge;
 const SKILL_ICONS: Record<string, LucideIcon> = {
   reading: Icon.Reading,
   listening: Icon.Listening,
+  grammar: Icon.Brain,
   speaking: Icon.Speaking,
   writing: Icon.Writing,
+};
+
+// Ring accent + glow per skill (reading cyan, listening brand, grammar gold).
+const SKILL_RING: Record<string, { color: string; glow: string }> = {
+  reading: { color: "#34D6E0", glow: "rgba(52,214,224,.5)" },
+  listening: { color: "#8C6FEA", glow: "rgba(140,111,234,.5)" },
+  grammar: { color: "#FFD75E", glow: "rgba(255,215,94,.5)" },
 };
 
 /* ── chart geometry ────────────────────────────────────────────────────────
@@ -157,7 +165,7 @@ export function Progress() {
   const xpPct = xpDenom > 0 ? Math.round((overview.xp_into_level / xpDenom) * 100) : 0;
   const earnedCount = badges.filter((b) => b.earned).length;
   const skillLabel = (code: string) =>
-    code === "reading" ? t("skillReading") : code === "listening" ? t("skillListening") : code;
+    code === "reading" ? t("skillReading") : code === "listening" ? t("skillListening") : code === "grammar" ? t("skillGrammar") : code;
 
   const card: CSSProperties = { border: "1px solid var(--border)", borderRadius: 18, background: "var(--surface)", padding: "18px 20px" };
   const panel: CSSProperties = { border: "1px solid var(--border)", borderRadius: 20, background: "var(--surface)", padding: "20px 22px" };
@@ -342,17 +350,18 @@ export function Progress() {
                 <div style={{ ...panel, display: "flex", flexDirection: "column" }}>
                   <div style={{ ...panelTitle, marginBottom: 2 }}>{t("readVsListen")}</div>
                   <div style={{ fontSize: 12.5, color: "var(--text-faint)", marginBottom: 18 }}>{t("currentAccuracy")}</div>
-                  <div style={{ display: "flex", justifyContent: "space-around", gap: 10, marginBottom: 18 }}>
-                    {skills.filter((s) => s.skill === "reading" || s.skill === "listening").map((sk) => {
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-around", gap: 12, marginBottom: 18 }}>
+                    {skills.filter((s) => s.skill === "reading" || s.skill === "listening" || s.skill === "grammar").map((sk) => {
                       const SkIcon = SKILL_ICONS[sk.skill] ?? Icon.Reading;
-                      const color = sk.skill === "reading" ? "#34D6E0" : "#8C6FEA";
-                      const glow = sk.skill === "reading" ? "rgba(52,214,224,.5)" : "rgba(140,111,234,.5)";
+                      const ring = SKILL_RING[sk.skill] ?? SKILL_RING.reading;
+                      const color = ring.color;
+                      const glow = ring.glow;
                       const circ = 2 * Math.PI * 46;
                       const offset = circ * (1 - sk.avg_accuracy / 100);
                       return (
                         <div key={sk.skill} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-                          <div style={{ position: "relative", width: 108, height: 108 }}>
-                            <svg viewBox="0 0 108 108" style={{ width: 108, height: 108, transform: "rotate(-90deg)" }}>
+                          <div style={{ position: "relative", width: 92, height: 92 }}>
+                            <svg viewBox="0 0 108 108" style={{ width: 92, height: 92, transform: "rotate(-90deg)" }}>
                               <circle cx="54" cy="54" r="46" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="11" />
                               <circle cx="54" cy="54" r="46" fill="none" stroke={color} strokeWidth="11" strokeLinecap="round" strokeDasharray={circ.toFixed(1)} strokeDashoffset={offset.toFixed(1)} style={{ filter: `drop-shadow(0 0 6px ${glow})` }} />
                             </svg>

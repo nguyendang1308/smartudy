@@ -69,7 +69,14 @@ func TestTemplateForBand_Structure(t *testing.T) {
 				case NodeBoss:
 					bosses++
 				case NodeLesson:
-					if n.SkillCode != SkillReading && n.SkillCode != SkillListening {
+					switch n.SkillCode {
+					case SkillReading, SkillListening:
+						// ok — no part
+					case SkillGrammar:
+						if n.Part != 5 && n.Part != 6 {
+							t.Errorf("%s ch%d: grammar lesson part = %d, want 5 or 6", band, ch.OrderIndex, n.Part)
+						}
+					default:
 						t.Errorf("%s ch%d: lesson skill = %q", band, ch.OrderIndex, n.SkillCode)
 					}
 				}
