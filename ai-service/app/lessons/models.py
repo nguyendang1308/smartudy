@@ -124,23 +124,117 @@ class ClozeLesson(BaseModel):
         return self
 
 
+# ===========================================================================
+# Exam item-bank models (mock-test Phase 2). Each is ONE self-contained "cluster"
+# stored as a generated_contents row (is_exam_item=true). Parts 5 & 6 REUSE the
+# grammar models above (nội dung như cũ); the parts below are new shapes.
+# ===========================================================================
+
+
+class QuestionResponseItem(BaseModel):
+    """TOEIC Part 2 — Question-Response. Audio-only: a spoken question/statement
+    (stimulus) + 3 spoken replies A/B/C; exactly one is the best response. The
+    stimulus text is kept for review but NOT shown during the test (audio_only)."""
+
+    title: str  # English
+    cert: Literal["TOEIC"] = "TOEIC"
+    skill: Literal["listening"] = "listening"
+    part: Literal[2] = 2
+    level_range: str
+    topic: str
+    audio_only: bool = True
+    stimulus: str  # English question/statement that is spoken
+    options: list[str] = Field(min_length=3, max_length=3)  # 3 replies A/B/C
+    answer_index: int = Field(ge=0, le=2)  # 0..2 (A/B/C)
+    explanation: str  # TIẾNG VIỆT
+    audio_url: str | None = None  # filled by the TTS step
+
+
+class ConversationItem(BaseModel):
+    """TOEIC Part 3 — Conversations. A short dialogue between 2-3 speakers, then
+    exactly 3 questions about it. Audio synthesized with a voice per speaker."""
+
+    title: str
+    cert: Literal["TOEIC"] = "TOEIC"
+    skill: Literal["listening"] = "listening"
+    part: Literal[3] = 3
+    level_range: str
+    topic: str
+    script: list[ScriptLine] = Field(min_length=4)  # a real conversation has several turns
+    audio_url: str | None = None
+    questions: list[Question] = Field(min_length=3, max_length=3)
+
+    @model_validator(mode="after")
+    def _two_or_three_speakers(self) -> "ConversationItem":
+        speakers = {ln.speaker.strip() for ln in self.script if ln.speaker.strip()}
+        if not (2 <= len(speakers) <= 3):
+            raise ValueError(f"Part 3 needs 2-3 speakers, got {len(speakers)}")
+        return self
+
+
+class TalkItem(BaseModel):
+    """TOEIC Part 4 — Talks. A single-speaker monologue/announcement, then exactly
+    3 questions. One voice for the whole clip."""
+
+    title: str
+    cert: Literal["TOEIC"] = "TOEIC"
+    skill: Literal["listening"] = "listening"
+    part: Literal[4] = 4
+    level_range: str
+    topic: str
+    script: list[ScriptLine] = Field(min_length=1)
+    audio_url: str | None = None
+    questions: list[Question] = Field(min_length=3, max_length=3)
+
+    @model_validator(mode="after")
+    def _single_speaker(self) -> "TalkItem":
+        speakers = {ln.speaker.strip() for ln in self.script if ln.speaker.strip()}
+        if len(speakers) > 1:
+            raise ValueError(f"Part 4 is a monologue (1 speaker), got {len(speakers)}")
+        return self
+
+
+class MultiPassageItem(BaseModel):
+    """TOEIC Part 7 — Multiple passages (double/triple). 2-3 RELATED texts
+    (e.g. email + schedule, notice + reply) with 4-5 questions, some of which
+    require cross-referencing more than one passage."""
+
+    title: str
+    cert: Literal["TOEIC"] = "TOEIC"
+    skill: Literal["reading"] = "reading"
+    part: Literal[7] = 7
+    level_range: str
+    topic: str
+    passages: list[str] = Field(min_length=2, max_length=3)  # related texts
+    questions: list[Question] = Field(min_length=4, max_length=5)
+
+
 class LessonParams(BaseModel):
     """Inputs to lesson generation (also the POST /generate request body)."""
 
     cert: Literal["TOEIC"] = "TOEIC"
     skill: Literal["reading", "listening", "grammar"]
     # Required when skill == "grammar": 5 = Incomplete Sentences, 6 = Text Completion.
+    # For exam items, part selects the TOEIC part (2..7).
     part: int | None = None
     level_range: str = Field(min_length=1, examples=["455-600"])
     topic: str = Field(min_length=1, examples=["At the airport"])
-    num_questions: int = Field(default=3, ge=3, le=10)
+    num_questions: int = Field(default=3, ge=1, le=10)
     language_code: str = "en"
     # Optional explicit diversity seed; generator picks a random one when omitted.
     seed: int | None = None
+    # Exam item-bank mode: use the exam models above (one self-contained cluster).
+    exam: bool = False
+    # Optional count hint (backend controls quantity by issuing multiple calls);
+    # the endpoint still returns ONE item per call.
+    count: int | None = None
 
     @model_validator(mode="after")
-    def _grammar_requires_part(self) -> "LessonParams":
-        if self.skill == "grammar" and self.part not in (5, 6):
+    def _validate_part(self) -> "LessonParams":
+        if self.exam:
+            if self.part not in (2, 3, 4, 5, 6, 7):
+                raise ValueError("exam items require part in 2..7")
+        elif self.skill == "grammar" and self.part not in (5, 6):
             raise ValueError("grammar lessons require part=5 or part=6")
         return self
 
@@ -151,9 +245,26 @@ LESSON_MODELS: dict[str, type[BaseModel]] = {
     "listening": ListeningLesson,
 }
 
+# TOEIC part -> exam item model. Parts 5 & 6 reuse the grammar lesson models.
+EXAM_MODELS: dict[int, type[BaseModel]] = {
+    2: QuestionResponseItem,
+    3: ConversationItem,
+    4: TalkItem,
+    5: GrammarLesson,
+    6: ClozeLesson,
+    7: MultiPassageItem,
+}
+
 
 def lesson_model_for(skill: str, part: int | None = None) -> type[BaseModel]:
     """Resolve the pydantic model for a (skill, part). Grammar picks Part 5 vs 6."""
     if skill == "grammar":
         return ClozeLesson if part == 6 else GrammarLesson
     return LESSON_MODELS[skill]
+
+
+def exam_model_for(part: int) -> type[BaseModel]:
+    """Resolve the exam item model for a TOEIC part (2..7)."""
+    if part not in EXAM_MODELS:
+        raise ValueError(f"no exam model for part {part}")
+    return EXAM_MODELS[part]

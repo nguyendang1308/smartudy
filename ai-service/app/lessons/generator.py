@@ -5,8 +5,8 @@ import json
 import logging
 import random
 
-from app.lessons.models import LessonParams, lesson_model_for
-from app.lessons.prompt import build_lesson_prompt
+from app.lessons.models import LessonParams, exam_model_for, lesson_model_for
+from app.lessons.prompt import build_exam_prompt, build_lesson_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -43,14 +43,21 @@ async def generate_lesson(params: LessonParams, gateway, max_retries: int = MAX_
     Returns {content, content_hash, provider, fallback_used}. Raises LessonGenerationError
     when every attempt fails.
     """
-    model_cls = lesson_model_for(params.skill, params.part)
+    # Exam item bank uses its own models + prompts (parts 2..7); the learning
+    # loop uses the reading/listening/grammar lesson models.
+    if params.exam:
+        model_cls = exam_model_for(params.part)
+        build = build_exam_prompt
+    else:
+        model_cls = lesson_model_for(params.skill, params.part)
+        build = build_lesson_prompt
     base_seed = params.seed if params.seed is not None else random.randint(1, 1_000_000)
 
     last_error: Exception | None = None
     for attempt in range(max_retries + 1):
         # Vary the seed per attempt so a retry doesn't reproduce the same bad output.
         attempt_params = params.model_copy(update={"seed": base_seed + attempt})
-        messages = build_lesson_prompt(attempt_params)
+        messages = build(attempt_params)
         try:
             # Pass the lesson's JSON Schema so the model is constrained to the
             # exact structure (correct fields + valid JSON), not just any JSON.

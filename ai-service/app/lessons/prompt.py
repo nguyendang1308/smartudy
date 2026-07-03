@@ -221,3 +221,168 @@ def build_lesson_prompt(params: LessonParams) -> list[Message]:
         num = _num_for(params)
         return _grammar_p6_prompt(params, num) if params.part == 6 else _grammar_p5_prompt(params, num)
     return _reading_listening_prompt(params)
+
+
+# ===========================================================================
+# Exam item-bank prompts (mock-test Phase 2). Parts 5 & 6 reuse the grammar
+# prompts above; the parts below have their own strict shapes.
+# ===========================================================================
+
+_P2_SCHEMA = """{
+  "title": "string (English)",
+  "cert": "TOEIC",
+  "skill": "listening",
+  "part": 2,
+  "level_range": "string",
+  "topic": "string",
+  "audio_only": true,
+  "stimulus": "string (MỘT câu hỏi/câu nói tiếng Anh sẽ được ĐỌC ra)",
+  "options": ["reply A", "reply B", "reply C"],
+  "answer_index": 0,
+  "explanation": "string (TIẾNG VIỆT, vì sao đáp án là câu đáp phù hợp nhất)"
+}"""
+
+_P3_SCHEMA = """{
+  "title": "string (English)",
+  "cert": "TOEIC",
+  "skill": "listening",
+  "part": 3,
+  "level_range": "string",
+  "topic": "string",
+  "script": [
+    { "speaker": "Woman", "text": "string (English line, for TTS)" },
+    { "speaker": "Man", "text": "string" }
+  ],
+  "questions": [
+    { "id": "q1", "type": "single_choice", "prompt": "string (English)",
+      "options": ["a","b","c","d"], "answer_index": 0,
+      "explanation": "string (TIẾNG VIỆT)" }
+  ]
+}"""
+
+_P4_SCHEMA = """{
+  "title": "string (English)",
+  "cert": "TOEIC",
+  "skill": "listening",
+  "part": 4,
+  "level_range": "string",
+  "topic": "string",
+  "script": [ { "speaker": "Speaker", "text": "string (English monologue line)" } ],
+  "questions": [
+    { "id": "q1", "type": "single_choice", "prompt": "string (English)",
+      "options": ["a","b","c","d"], "answer_index": 0,
+      "explanation": "string (TIẾNG VIỆT)" }
+  ]
+}"""
+
+_P7_MULTI_SCHEMA = """{
+  "title": "string (English)",
+  "cert": "TOEIC",
+  "skill": "reading",
+  "part": 7,
+  "level_range": "string",
+  "topic": "string",
+  "passages": ["passage 1 (English)", "passage 2 (English)"],
+  "questions": [
+    { "id": "q1", "type": "single_choice", "prompt": "string (English)",
+      "options": ["a","b","c","d"], "answer_index": 0,
+      "explanation": "string (TIẾNG VIỆT)" }
+  ]
+}"""
+
+
+def _p2_prompt(params: LessonParams) -> list[Message]:
+    system = (
+        "Bạn là chuyên gia ra đề TOEIC Part 2 (Question-Response), dạng CHỈ NGHE. "
+        f"Sinh MỘT câu hỏi-đáp cấp độ {params.level_range} (thang điểm TOEIC), bối cảnh "
+        f"\"{params.topic}\". Yêu cầu:\n"
+        " - \"stimulus\": MỘT câu hỏi hoặc câu nói tiếng Anh tự nhiên (sẽ được đọc thành audio).\n"
+        " - \"options\": ĐÚNG 3 câu đáp ngắn (A/B/C). Chỉ 1 câu đáp phù hợp nhất; 2 câu còn lại "
+        "là distractor kiểu TOEIC (đúng chủ đề nhưng lệch nghĩa, lặp từ gây nhiễu, trả lời sai loại câu hỏi...).\n"
+        " - answer_index 0..2 ứng với A/B/C.\n"
+        " - explanation bằng TIẾNG VIỆT, 1 câu ngắn.\n"
+        " - Đây là phần CHỈ NGHE: KHÔNG viết đáp án dạng \"(A)\"; chỉ nội dung câu đáp.\n"
+        " - Đa dạng theo variation_seed. CHỈ trả JSON đúng schema, không markdown, không ```.\n\n"
+        f"SCHEMA JSON (bắt buộc):\n{_P2_SCHEMA}"
+    )
+    user = (
+        "[params]\n"
+        f"skill=listening\npart=2\ncert={params.cert}\n"
+        f"level_range={params.level_range}\ntopic={params.topic}\nvariation_seed={params.seed}\n"
+        "[/params]\n\n"
+        "Trả về DUY NHẤT một object JSON đúng schema."
+    )
+    return [Message(role="system", content=system), Message(role="user", content=user)]
+
+
+def _p3_p4_prompt(params: LessonParams) -> list[Message]:
+    p3 = params.part == 3
+    schema = _P3_SCHEMA if p3 else _P4_SCHEMA
+    kind = (
+        "một đoạn HỘI THOẠI giữa 2-3 người (đặt speaker khác nhau, ví dụ Woman/Man/Man2)"
+        if p3
+        else "một đoạn ĐỘC THOẠI/THÔNG BÁO của MỘT người (chỉ 1 speaker)"
+    )
+    system = (
+        f"Bạn là chuyên gia ra đề TOEIC Part {params.part} "
+        f"({'Conversations' if p3 else 'Talks'}). Sinh {kind} cấp độ {params.level_range} "
+        f"(thang điểm TOEIC), bối cảnh \"{params.topic}\". Yêu cầu:\n"
+        " - \"script\": các lượt thoại tiếng Anh tự nhiên để đọc thành audio "
+        + ("(4-8 lượt, xen kẽ các speaker).\n" if p3 else "(3-6 câu liền mạch, cùng 1 speaker).\n")
+        + " - ĐÚNG 3 câu hỏi (questions) về nội dung; mỗi câu 4 lựa chọn, 1 đúng (answer_index 0..3).\n"
+        " - Mỗi \"prompt\" là MỘT câu hỏi trực tiếp (1 dấu \"?\"), KHÔNG gộp nhiều câu, KHÔNG dùng "
+        "\"correct answer\"/\"choose\"/\"select the\".\n"
+        " - explanation TIẾNG VIỆT ngắn cho từng câu.\n"
+        " - Đa dạng theo variation_seed. CHỈ trả JSON đúng schema, không markdown, không ```.\n\n"
+        f"SCHEMA JSON (bắt buộc):\n{schema}"
+    )
+    user = (
+        "[params]\n"
+        f"skill=listening\npart={params.part}\ncert={params.cert}\n"
+        f"level_range={params.level_range}\ntopic={params.topic}\nvariation_seed={params.seed}\n"
+        "[/params]\n\n"
+        "Trả về DUY NHẤT một object JSON đúng schema, đúng 3 câu hỏi."
+    )
+    return [Message(role="system", content=system), Message(role="user", content=user)]
+
+
+def _p7_multi_prompt(params: LessonParams) -> list[Message]:
+    num = max(4, min(5, params.num_questions or 4))
+    system = (
+        "Bạn là chuyên gia ra đề TOEIC Part 7 (Reading — Multiple passages). "
+        f"Sinh 2-3 văn bản LIÊN QUAN NHAU cấp độ {params.level_range} (thang điểm TOEIC), "
+        f"bối cảnh \"{params.topic}\". Yêu cầu:\n"
+        " - \"passages\": 2 (hoặc 3) đoạn tiếng Anh có liên hệ với nhau (vd email + lịch, "
+        "thông báo + phản hồi, quảng cáo + đơn đặt hàng). Mỗi đoạn ~50-90 từ.\n"
+        f" - ĐÚNG {num} câu hỏi; MỘT VÀI câu phải cần ĐỐI CHIẾU thông tin từ hơn một đoạn "
+        "(cross-reference), số còn lại hỏi chi tiết trong một đoạn.\n"
+        " - Mỗi câu 4 lựa chọn, 1 đúng (answer_index 0..3); mỗi \"prompt\" là MỘT câu hỏi (1 dấu \"?\").\n"
+        " - explanation TIẾNG VIỆT ngắn cho từng câu.\n"
+        " - Đa dạng theo variation_seed. CHỈ trả JSON đúng schema, không markdown, không ```.\n\n"
+        f"SCHEMA JSON (bắt buộc):\n{_P7_MULTI_SCHEMA}"
+    )
+    user = (
+        "[params]\n"
+        f"skill=reading\npart=7\ncert={params.cert}\n"
+        f"level_range={params.level_range}\ntopic={params.topic}\n"
+        f"num_questions={num}\nvariation_seed={params.seed}\n"
+        "[/params]\n\n"
+        f"Trả về DUY NHẤT một object JSON đúng schema, có 2-3 passages và đúng {num} câu hỏi."
+    )
+    return [Message(role="system", content=system), Message(role="user", content=user)]
+
+
+def build_exam_prompt(params: LessonParams) -> list[Message]:
+    """Build the prompt for an exam item bank cluster (parts 2..7)."""
+    part = params.part
+    if part == 2:
+        return _p2_prompt(params)
+    if part in (3, 4):
+        return _p3_p4_prompt(params)
+    if part == 5:
+        return _grammar_p5_prompt(params, _num_for(params))
+    if part == 6:
+        return _grammar_p6_prompt(params, _num_for(params))
+    if part == 7:
+        return _p7_multi_prompt(params)
+    raise ValueError(f"no exam prompt for part {part}")

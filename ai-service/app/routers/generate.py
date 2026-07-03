@@ -12,6 +12,17 @@ from app.llm.gateway import LLMGateway
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
+_ABC = ["A", "B", "C"]
+
+
+def _p2_audio_script(content: dict) -> list[dict]:
+    """Build the spoken script for a Part-2 item: the stimulus, then each reply
+    prefixed with its letter, each on its own 'speaker' so voices differ."""
+    lines = [{"speaker": "Narrator", "text": content.get("stimulus", "")}]
+    for i, opt in enumerate(content.get("options", [])[:3]):
+        lines.append({"speaker": f"Choice {_ABC[i]}", "text": f"({_ABC[i]}) {opt}"})
+    return lines
+
 
 @router.post("/generate")
 async def generate(params: LessonParams, settings: Settings = Depends(get_settings)):
@@ -28,11 +39,14 @@ async def generate(params: LessonParams, settings: Settings = Depends(get_settin
 
     content = result["content"]
 
-    # For Listening, synthesize the dialogue to audio now (at test-creation time)
-    # so the client can just play audio_url. Failure degrades to audio_error.
+    # For Listening, synthesize the audio now (at generation time) so the client
+    # can just play audio_url. Failure degrades to audio_error.
+    #   * Part 2 has no script: read the spoken stimulus then the 3 replies (A/B/C).
+    #   * Parts 3/4 and normal listening lessons carry a `script`.
     audio_error = False
     if content.get("skill") == "listening":
-        audio_url, audio_error = await synthesize_script(content.get("script", []), settings)
+        script = _p2_audio_script(content) if content.get("part") == 2 else content.get("script", [])
+        audio_url, audio_error = await synthesize_script(script, settings)
         content["audio_url"] = audio_url
 
     content_hash = result["content_hash"]
