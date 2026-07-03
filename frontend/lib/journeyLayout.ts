@@ -36,7 +36,11 @@ export interface LaidChapter {
 export const NODE_BOX = 54; // node hit-box (largest variant)
 const ROW_GAP = 98; // vertical distance between serpentine rows
 const TOP_PAD = 20;
-const BOTTOM_PAD = 30;
+// Leaves room below the last row for the node's title label (which sits at
+// calc(100% + 6px) under the node) so the zone-panel border doesn't hug the nodes.
+// The boss node (56px) is the tallest variant, so this must clear half of it plus
+// the label height with breathing room.
+const BOTTOM_PAD = 72;
 
 // pickCols returns a sensible column count for a given map width. Kept here so the
 // component and any test agree on the breakpoints.
